@@ -4582,6 +4582,89 @@
         box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
     }
 
+    /* ================= CALIBRAÇÃO DE TABELAS DOS EDITORES (PAINEL E NOTAS) ================= */
+    #tabela-editor-painel,
+    #tabela-editor-notas {
+        table-layout: fixed !important;
+        width: max-content !important;
+        min-width: 100% !important;
+    }
+
+    #tabela-editor-painel th,
+    #tabela-editor-painel td,
+    #tabela-editor-notas th,
+    #tabela-editor-notas td {
+        padding: 6px 8px !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        vertical-align: middle;
+    }
+
+    /* Garante que o select de STATUS no Editor de Painel nunca corte o texto */
+    #tabela-editor-painel td[data-col="status"] {
+        overflow: visible !important;
+        padding: 4px 6px !important;
+    }
+    #tabela-editor-painel td[data-col="status"] .select-status {
+        width: 100% !important;
+        min-width: 112px !important;
+        font-size: 11px !important;
+        padding: 4px 6px !important;
+    }
+
+    /* Ao clicar para editar qualquer célula, libera a visualização completa e destaca a borda */
+    #tabela-editor-painel td[contenteditable="true"]:focus,
+    #tabela-editor-notas td[contenteditable="true"]:focus {
+        outline: 2px solid var(--accent) !important;
+        outline-offset: -2px;
+        background: rgba(59, 130, 246, 0.08) !important;
+        overflow: visible !important;
+        white-space: normal !important;
+        word-break: break-word;
+        position: relative;
+        z-index: 10;
+    }
+
+    /* ================= TOOLTIP DE AUDITORIA DE STATUS (ALINHAMENTO EXATO) ================= */
+    #tabela-operacao-notas td[data-live="status"] {
+        position: relative !important;
+        overflow: visible !important;
+    }
+
+    #status-audit-tooltip {
+        position: absolute;
+        left: 50%;
+        bottom: calc(100% + 8px);
+        transform: translateX(-50%);
+        z-index: 999999;
+        background: #0f172a;
+        color: #f8fafc;
+        border: 1px solid rgba(59, 130, 246, 0.45);
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 11.5px;
+        line-height: 1.45;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.18s ease;
+        white-space: nowrap;
+    }
+    #status-audit-tooltip.show {
+        opacity: 1;
+    }
+    #status-audit-tooltip::after {
+        content: "";
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        border-width: 6px;
+        border-style: solid;
+        border-color: #0f172a transparent transparent transparent;
+    }
+
     </style>
 </head>
 
@@ -4679,7 +4762,7 @@
                 <div class="header-left">
                     <div class="header-icon-box"><i class="ph-bold ph-chart-bar"></i></div>
                     <div class="header-title-wrap">
-                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.12.9</span></h2>
+                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.13</span></h2>
                         <span class="header-subtitle">Acompanhamento de rotas e entregas em tempo real</span>
                     </div>
                 </div>
@@ -5504,17 +5587,17 @@
                 </div>
             </header>
 
-            <div class="content-container"
-                style="justify-content: center; align-items: center; background: var(--bg-panel); border-radius: 8px; box-shadow: var(--shadow-sm);">
-                <div style="display: flex; gap: 25px;">
-                    <button class="btn btn-secondary big-btn" onclick="abrirSuperEditorPainel('manual')">
-                        <i class="ph ph-hand-pointing" style="font-size:1.5rem;"></i> Montar Manual
-                    </button>
-                    <button class="btn btn-primary big-btn" onclick="abrirSuperEditorPainel('importar')">
-                        <i class="ph ph-file-xls" style="font-size:1.5rem;"></i> Importar Excel
-                    </button>
-                    <button class="btn btn-secondary big-btn" onclick="abrirSuperEditorPainel('editar')">
-                        <i class="ph ph-pencil-simple" style="font-size:1.5rem;"></i> Editar Dia
+            <div class="content-container" style="justify-content: center; align-items: center; background: var(--bg-panel); border-radius: 8px; box-shadow: var(--shadow-sm);">
+                <div style="max-width: 460px; width: 100%; text-align: center; padding: 30px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-main);">
+                    <div style="width: 54px; height: 54px; margin: 0 auto 14px; border-radius: 14px; background: rgba(59, 130, 246, 0.14); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 28px;">
+                        <i class="ph-bold ph-wrench"></i>
+                    </div>
+                    <h3 style="margin: 0 0 6px; font-size: 17px; font-weight: 800;">Editor Unificado do Painel</h3>
+                    <p style="margin: 0 0 20px; font-size: 12.5px; color: var(--text-muted);">
+                        Importe planilhas, adicione veículos manualmente, edite rotas ou restaure versões anteriores em um único lugar.
+                    </p>
+                    <button class="btn btn-primary" onclick="window.abrirSuperEditorPainel('unificado')" style="width: 100%; justify-content: center; padding: 13px; font-size: 14px; font-weight: 800; border-radius: 8px;">
+                        <i class="ph-bold ph-folder-open" style="font-size: 18px;"></i> Abrir Editor do Painel
                     </button>
                 </div>
             </div>
@@ -5546,15 +5629,19 @@
                     </div>
                 </div>
             </header>
-            <div class="content-container"
-                style="justify-content: center; align-items: center; background: var(--bg-panel); border-radius: 8px; box-shadow: var(--shadow-sm);">
-                <div style="display: flex; gap: 25px;"><button class="btn btn-secondary big-btn"
-                        onclick="abrirSuperEditorNotas('manual')"><i class="ph ph-hand-pointing"
-                            style="font-size:1.5rem;"></i> Montar Manual</button><button class="btn btn-primary big-btn"
-                        onclick="abrirSuperEditorNotas('importar')"><i class="ph ph-file-xls"
-                            style="font-size:1.5rem;"></i> Importar Base</button><button
-                        class="btn btn-secondary big-btn" onclick="abrirSuperEditorNotas('editar')"><i
-                            class="ph ph-pencil-simple" style="font-size:1.5rem;"></i> Editar Dia</button></div>
+            <div class="content-container" style="justify-content: center; align-items: center; background: var(--bg-panel); border-radius: 8px; box-shadow: var(--shadow-sm);">
+                <div style="max-width: 460px; width: 100%; text-align: center; padding: 30px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-main);">
+                    <div style="width: 54px; height: 54px; margin: 0 auto 14px; border-radius: 14px; background: rgba(59, 130, 246, 0.14); color: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 28px;">
+                        <i class="ph-bold ph-receipt"></i>
+                    </div>
+                    <h3 style="margin: 0 0 6px; font-size: 17px; font-weight: 800;">Editor Unificado de Notas Fiscais</h3>
+                    <p style="margin: 0 0 20px; font-size: 12.5px; color: var(--text-muted);">
+                        Importe Grid/EDI, inclua notas manualmente, ajuste motoristas ou recupere versões anteriores da base.
+                    </p>
+                    <button class="btn btn-primary" onclick="window.abrirSuperEditorNotas('unificado')" style="width: 100%; justify-content: center; padding: 13px; font-size: 14px; font-weight: 800; border-radius: 8px;">
+                        <i class="ph-bold ph-folder-open" style="font-size: 18px;"></i> Abrir Editor de Notas
+                    </button>
+                </div>
             </div>
         </section>
 
@@ -6979,44 +7066,49 @@
         </div>
     </div>
 
+    <!-- ================= MODAL: EDITOR DE PAINEL ================= -->
     <div class="modal-overlay" id="modal-editor-painel">
-        <div class="modal-content" style="width: 85%; height: 85%;">
-            <div class="modal-header">
-                <h3 id="titulo-modal-painel">Editor de Painel</h3><button class="btn-close"
-                    onclick="document.getElementById('modal-editor-painel').classList.remove('active')">×</button>
+        <div class="modal-content" style="width: 90%; height: 88%;">
+            <div class="modal-header" style="display: flex; align-items: center; gap: 10px;">
+                <h3 id="titulo-modal-painel" style="margin: 0;">Editor de Painel</h3>
+                <button type="button" class="btn btn-secondary" onclick="window.abrirModalHistoricoMontagem('painel')" style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; white-space: nowrap;">
+                    <i class="ph-bold ph-clock-counter-clockwise" style="color: var(--accent);"></i> Histórico (5)
+                </button>
+                <button class="btn-close" onclick="document.getElementById('modal-editor-painel').classList.remove('active')">×</button>
             </div>
             <div class="modal-body" style="padding: 15px;">
-                <div class="modal-controls">
-                    <div style="display: flex; gap: 15px; align-items: center;"><input type="date"
-                            id="editor-painel-data"><button class="btn btn-primary btn-sm" id="btn-buscar-editor-painel"
-                            style="display: none; padding: 6px 15px;">Buscar</button>
-                        <div id="controles-importacao-painel" style="display:none;"><button
-                                class="btn btn-success btn-sm"
-                                onclick="document.getElementById('file-import-painel').click()"
-                                style="padding: 6px 15px;">Selecionar Planilha</button><input type="file"
-                                id="file-import-painel" accept=".xlsx, .xls, .csv" style="display: none;"></div>
-                    </div><button class="btn btn-secondary btn-sm" onclick="adicionarLinhaPainel()"
-                        style="padding: 6px 15px;">+ Nova Linha</button>
+                <div class="modal-controls" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: nowrap;">
+                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                        <input type="date" id="editor-painel-data">
+                        <button class="btn btn-primary btn-sm" id="btn-buscar-editor-painel" style="display: none; padding: 6px 14px; white-space: nowrap;">Buscar</button>
+                        <div id="controles-importacao-painel" style="display: none; align-items: center;">
+                            <button class="btn btn-success btn-sm" onclick="document.getElementById('file-import-painel').click()" style="padding: 6px 14px; white-space: nowrap;">
+                                <i class="ph-bold ph-file-xls"></i> Selecionar Planilha
+                            </button>
+                            <input type="file" id="file-import-painel" accept=".xlsx, .xls, .csv" style="display: none;">
+                        </div>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" onclick="adicionarLinhaPainel()" style="padding: 6px 14px; white-space: nowrap;">+ Nova Linha</button>
                 </div>
                 <div class="table-wrapper">
                     <table id="tabela-editor-painel">
                         <colgroup>
-                            <col style="width:3%;">
-                            <col style="width:5%;">
-                            <col style="width:5%;">
-                            <col style="width:6%;">
-                            <col style="width:6%;">
-                            <col style="width:5%;">
-                            <col style="width:6%;">
-                            <col style="width:8%;">
-                            <col style="width:8%;">
-                            <col style="width:8%;">
-                            <col style="width:5%;">
-                            <col style="width:8%;">
-                            <col style="width:8%;">
-                            <col style="width:6%;">
-                            <col style="width:5%;">
-                            <col style="width:4%;">
+                            <col style="width: 34px;">   <!-- ☰ Arrastar -->
+                            <col style="width: 82px;">   <!-- PLACA -->
+                            <col style="width: 82px;">   <!-- TROCA -->
+                            <col style="width: 85px;">   <!-- PERFIL -->
+                            <col style="width: 68px;">   <!-- TIPO -->
+                            <col style="width: 125px;">  <!-- O.C. -->
+                            <col style="width: 130px;">  <!-- TRANS. -->
+                            <col style="width: 135px;">  <!-- MOT. -->
+                            <col style="width: 115px;">  <!-- CONT. -->
+                            <col style="width: 126px;">  <!-- STATUS (cabe "Saida Dia" inteiro) -->
+                            <col style="width: 68px;">   <!-- KM -->
+                            <col style="width: 240px;">  <!-- REGIÃO -->
+                            <col style="width: 165px;">  <!-- AJUDANTE -->
+                            <col style="width: 68px;">   <!-- PAL. -->
+                            <col style="width: 56px;">   <!-- QTD -->
+                            <col style="width: 44px;">   <!-- X -->
                         </colgroup>
                         <thead>
                             <tr>
@@ -7042,52 +7134,59 @@
                     </table>
                 </div>
             </div>
-            <div class="modal-footer"><button class="btn btn-success" id="btn-salvar-editor-painel"
-                    style="padding: 10px 25px;">Salvar Painel</button></div>
+            <div class="modal-footer">
+                <button class="btn btn-success" id="btn-salvar-editor-painel" style="padding: 10px 25px;">Salvar Painel</button>
+            </div>
         </div>
     </div>
 
+    <!-- ================= MODAL: EDITOR DE NOTAS ================= -->
     <div class="modal-overlay" id="modal-editor-notas">
-        <div class="modal-content" style="width: 85%; height: 85%;">
-            <div class="modal-header">
-                <h3 id="titulo-modal-notas">Montagem Base Notas</h3><button class="btn-close"
-                    onclick="document.getElementById('modal-editor-notas').classList.remove('active')">×</button>
+        <div class="modal-content" style="width: 90%; height: 88%;">
+            <div class="modal-header" style="display: flex; align-items: center; gap: 10px;">
+                <h3 id="titulo-modal-notas" style="margin: 0;">Montagem Base Notas</h3>
+                <button type="button" class="btn btn-secondary" onclick="window.abrirModalHistoricoMontagem('notas')" style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; white-space: nowrap;">
+                    <i class="ph-bold ph-clock-counter-clockwise" style="color: var(--accent);"></i> Histórico (5)
+                </button>
+                <button class="btn-close" onclick="document.getElementById('modal-editor-notas').classList.remove('active')">×</button>
             </div>
             <div class="modal-body" style="padding: 15px;">
-                <div class="modal-controls">
-                    <div style="display: flex; gap: 15px; align-items: center;"><input type="date"
-                            id="editor-notas-data" title="Filtro de Transportes"><button class="btn btn-primary btn-sm"
-                            id="btn-buscar-editor-notas" style="display: none; padding: 6px 15px;">Buscar Base</button>
-                        <div id="controles-importacao-notas" style="display:none;"><button
-                                class="btn btn-success btn-sm"
-                                onclick="document.getElementById('file-import-notas').click()"
-                                style="padding: 6px 15px;">Importar GRID</button><input type="file"
-                                id="file-import-notas" accept=".xlsx, .xls, .csv" style="display: none;">
-                            </div>
-                            <label for="file-import-edis" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer; margin-left: 10px; background: #6b21a8; color: white; border: none;">
-                                <i class="ph-bold ph-files"></i> Importar EDIs
-                            </label>
-                            <input type="file" id="file-import-edis" accept=".xls,.xlsx,.csv" style="display: none;">
-                    </div><button class="btn btn-secondary btn-sm" onclick="adicionarLinhaNotas()"
-                        style="padding: 6px 15px;">+ Nova Linha</button>
+                <div class="modal-controls" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                        <input type="date" id="editor-notas-data" title="Filtro de Transportes">
+                        <button class="btn btn-primary btn-sm" id="btn-buscar-editor-notas" style="display: none; padding: 6px 14px; white-space: nowrap;">Buscar Base</button>
+                        <div id="controles-importacao-notas" style="display: none; align-items: center; gap: 8px;">
+                            <button class="btn btn-success btn-sm" onclick="document.getElementById('file-import-notas').click()" style="padding: 6px 14px; white-space: nowrap;">
+                                <i class="ph-bold ph-file-xls"></i> Importar GRID
+                            </button>
+                            <input type="file" id="file-import-notas" accept=".xlsx, .xls, .csv" style="display: none;">
+                        </div>
+                        <label for="file-import-edis" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer; padding: 6px 14px; background: #6b21a8; color: white; border: none; white-space: nowrap; margin: 0;">
+                            <i class="ph-bold ph-files"></i> Importar EDIs
+                        </label>
+                        <input type="file" id="file-import-edis" accept=".xls,.xlsx,.csv" style="display: none;">
+                    </div>
+                    <button class="btn btn-secondary btn-sm" onclick="adicionarLinhaNotas()" style="padding: 6px 14px; white-space: nowrap;">+ Nova Linha</button>
                 </div>
                 <div class="table-wrapper">
                     <table id="tabela-editor-notas">
                         <colgroup>
-                            <col style="width:3%;">
-                            <col style="width:6%;">
-                            <col style="width:4%;">
-                            <col style="width:6%;">
-                            <col style="width:5%;">
-                            <col style="width:4%;">
-                            <col style="width:12%;">
-                            <col style="width:10%;">
-                            <col style="width:10%;">
-                            <col style="width:12%;">
-                            <col style="width:6%;">
-                            <col style="width:8%;">
-                            <col style="width:8%;">
-                            <col style="width:4%;">
+                            <col style="width: 10px;">   <!-- ☰ Arrastar -->
+                            <col style="width: 108px;">  <!-- ORIGEM (cabe "PLANILHA + EDI" inteiro) -->
+                            <col style="width: 82px;">   <!-- NF -->
+                            <col style="width: 82px;">   <!-- VIAG -->
+                            <col style="width: 52px;">   <!-- ORD -->
+                            <col style="width: 86px;">   <!-- DATA -->
+                            <col style="width: 68px;">   <!-- PESO -->
+                            <col style="width: 56px;">   <!-- QTD -->
+                            <col style="width: 240px;">  <!-- CLIENTE -->
+                            <col style="width: 135px;">  <!-- CIDADE -->
+                            <col style="width: 135px;">  <!-- BAIRRO -->
+                            <col style="width: 220px;">  <!-- ENDEREÇO -->
+                            <col style="width: 82px;">   <!-- PLACA -->
+                            <col style="width: 125px;">  <!-- MOT. -->
+                            <col style="width: 118px;">  <!-- TEL. -->
+                            <col style="width: 44px;">   <!-- X -->
                         </colgroup>
                         <thead>
                             <tr>
@@ -7113,8 +7212,29 @@
                     </table>
                 </div>
             </div>
-            <div class="modal-footer"><button class="btn btn-success" id="btn-chamar-modal-motoristas"
-                    style="padding: 10px 25px;">Salvar Base Notas</button></div>
+            <div class="modal-footer">
+                <button class="btn btn-success" id="btn-chamar-modal-motoristas" style="padding: 10px 25px;">Salvar Base Notas</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: HISTÓRICO DE MONTAGENS (ÚLTIMAS 5 VERSÕES) ================= -->
+    <div class="modal-overlay" id="modal-historico-montagem" style="z-index: 999999;">
+        <div class="modal-content" style="width: 540px; max-width: 95%;">
+            <div class="modal-header">
+                <h3 id="titulo-modal-historico" style="display: flex; align-items: center; gap: 8px; margin: 0;">
+                    <i class="ph-bold ph-clock-counter-clockwise" style="color: var(--accent);"></i> Histórico de Montagens
+                </h3>
+                <button class="btn-close" onclick="document.getElementById('modal-historico-montagem').classList.remove('active')">×</button>
+            </div>
+            <div class="modal-body" style="display: flex; flex-direction: column; gap: 10px;">
+                <p style="font-size: 12px; color: var(--text-muted); margin: 0;">
+                    Exibindo as <b>5 últimas versões salvas</b> para esta data. Clique em <b>Abrir</b> para conferir os dados no editor antes de restaurar.
+                </p>
+                <div id="lista-historico-versoes" style="display: flex; flex-direction: column; gap: 8px; max-height: 55vh; overflow-y: auto;">
+                    <!-- Preenchido via JS -->
+                </div>
+            </div>
         </div>
     </div>
 
@@ -10860,10 +10980,23 @@
             }
         };
 
-        // ====== LÓGICA AÇÕES EM LOTE ======
+        // ====== LÓGICA AÇÕES EM LOTE (COM AUDITORIA DE USUÁRIO, DATA E HORA) ======
+        function obterDadosAuditoriaStatus() {
+            const agora = new Date();
+            const nomeUser = window.usuarioLogadoNome
+                || (typeof auth !== 'undefined' && auth.currentUser?.displayName)
+                || document.getElementById('header-user-nome')?.innerText
+                || "Usuário";
+
+            return {
+                hora: agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+                data: agora.toLocaleDateString('pt-BR'),
+                usuario: String(nomeUser).trim()
+            };
+        }
+
         window.executarLoteAppEntregue = () => {
-            // Pega a hora exata da automação
-            const horaAtual = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            const audit = obterDadosAuditoriaStatus();
             let alteradas = 0;
 
             document.querySelectorAll('#tabela-operacao-notas tbody tr').forEach(tr => {
@@ -10876,8 +11009,9 @@
                     selectCell.style.cssText = getStRotaStyle("ENTREGUE");
                     tr.style.backgroundColor = getRowBackgroundStyle("ENTREGUE");
 
-                    // CARIMBA A HORA EXATA NA LINHA PARA O TOOLTIP DO PAINEL
-                    tr.dataset.horaStatus = horaAtual;
+                    tr.dataset.horaStatus = audit.hora;
+                    tr.dataset.statusData = audit.data;
+                    tr.dataset.statusUser = audit.usuario;
 
                     alteradas++;
                 }
@@ -10894,17 +11028,38 @@
         };
 
         window.executarLoteStatusVisiveis = () => {
-            const novoStatus = document.getElementById('select-lote-status').value; if (!novoStatus) return alert("Selecione um status."); let alteradas = 0;
+            const novoStatus = document.getElementById('select-lote-status').value;
+            if (!novoStatus) return alert("Selecione um status.");
+
+            const audit = obterDadosAuditoriaStatus();
+            let alteradas = 0;
+
             document.querySelectorAll('#tabela-operacao-notas tbody tr').forEach(tr => {
                 if (tr.style.display !== 'none' && tr.querySelector('.live-status-select')) {
                     const selectCell = tr.querySelector('.live-status-select');
                     if (selectCell.value === "") {
-                        selectCell.value = novoStatus; selectCell.style.cssText = getStRotaStyle(novoStatus); tr.style.backgroundColor = getRowBackgroundStyle(novoStatus); alteradas++;
+                        selectCell.value = novoStatus;
+                        selectCell.style.cssText = getStRotaStyle(novoStatus);
+                        tr.style.backgroundColor = getRowBackgroundStyle(novoStatus);
+
+                        tr.dataset.horaStatus = audit.hora;
+                        tr.dataset.statusData = audit.data;
+                        tr.dataset.statusUser = audit.usuario;
+
+                        alteradas++;
                     }
                 }
             });
-            if (alteradas > 0) { autoSaveNotasSilencioso(); alert(`Status aplicado com sucesso a ${alteradas} notas VAZIAS na tela!`); } else { alert("Nenhuma nota vazia encontrada na tela."); }
-            document.getElementById('modal-acoes-lote').classList.remove('active'); document.getElementById('select-lote-status').value = "";
+
+            if (alteradas > 0) {
+                autoSaveNotasSilencioso();
+                alert(`Status aplicado com sucesso a ${alteradas} notas VAZIAS na tela!`);
+            } else {
+                alert("Nenhuma nota vazia encontrada na tela.");
+            }
+
+            document.getElementById('modal-acoes-lote').classList.remove('active');
+            document.getElementById('select-lote-status').value = "";
         };
 
         // NOVA FUNÇÃO ENGENHOSA: ALTERAÇÃO EM MASSA AVANÇADA (Poder 2)
@@ -10918,12 +11073,10 @@
                 return alert("Preencha pelo menos uma informação no painel antes de aplicar.");
             }
 
-            // Pega a hora exata do momento em que o botão foi clicado
-            const horaAtual = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-
+            const audit = obterDadosAuditoriaStatus();
             let linhasAfetadas = 0;
+
             document.querySelectorAll('#tabela-operacao-notas tbody tr').forEach(tr => {
-                // Filtro rígido: Só altera se a linha pertencer à tabela de notas e NÃO estiver oculta por filtros ativos
                 if (tr.style.display !== 'none' && tr.querySelector('[data-live="nf"]')) {
                     let houveModificacao = false;
 
@@ -10940,7 +11093,6 @@
                         if (cell) { cell.textContent = novoTelefone; houveModificacao = true; }
                     }
 
-                    // É AQUI DENTRO QUE A HORA DEVE SER GRAVADA:
                     if (novoStatus) {
                         const selectCell = tr.querySelector('.live-status-select');
                         if (selectCell) {
@@ -10948,8 +11100,9 @@
                             selectCell.style.cssText = getStRotaStyle(novoStatus);
                             tr.style.backgroundColor = getRowBackgroundStyle(novoStatus);
 
-                            // Grava a hora no dataset da linha (TR)
-                            tr.dataset.horaStatus = horaAtual;
+                            tr.dataset.horaStatus = audit.hora;
+                            tr.dataset.statusData = audit.data;
+                            tr.dataset.statusUser = audit.usuario;
 
                             houveModificacao = true;
                         }
@@ -10960,10 +11113,9 @@
             });
 
             if (linhasAfetadas > 0) {
-                autoSaveNotasSilencioso(); // Executa persistência atômica instantânea no Firebase
+                autoSaveNotasSilencioso();
                 alert(`Sucesso! ${linhasAfetadas} células/linhas visíveis foram alteradas em massa.`);
 
-                // Limpeza e reset dos inputs do painel de lote
                 if (document.getElementById('input-lote-placa')) document.getElementById('input-lote-placa').value = "";
                 if (document.getElementById('input-lote-motorista')) document.getElementById('input-lote-motorista').value = "";
                 if (document.getElementById('input-lote-telefone')) document.getElementById('input-lote-telefone').value = "";
@@ -12971,7 +13123,7 @@
                             const statusVal = trimUpper(nota.status); const statusSelectOptions = LISTA_STATUS_NOTAS.map(s => `<option value="${s}" ${statusVal === s ? 'selected' : ''}>${s}</option>`).join('');
                             
                             // 🛑 ADICIONADO data-valor PARA NÃO PERDER O VALOR NA OPERAÇÃO
-                            htmlBuffer += `<tr style="background-color: ${getRowBackgroundStyle(statusVal)}" data-codcli="${nota.codcli || ''}" data-repres="${nota.repres || ''}" data-sup="${nota.sup || ''}" data-valor="${nota.valor || ''}" data-hora-status="${nota.statusHora || ''}">
+                            htmlBuffer += `<tr style="background-color: ${getRowBackgroundStyle(statusVal)}" data-codcli="${nota.codcli || ''}" data-codrep="${nota.codrep || ''}" data-repres="${nota.repres || ''}" data-codsup="${nota.codsup || ''}" data-sup="${nota.sup || ''}" data-valor="${nota.valor || ''}" data-hora-status="${nota.statusHora || ''}" data-status-data="${nota.statusData || ''}" data-status-user="${nota.statusUsuario || ''}">
                                 <td data-live="nf" style="font-weight:700;">${cleanNF(nota.nf)}</td><td data-live="viagem">${nota.viagem}</td>
                                 <td data-live="ordem">${nota.ordem}</td><td data-live="data">${formatarDataBR(nota.data_nf)}</td>
                                 <td data-live="peso">${formatNumber(nota.peso)}</td><td data-live="qtde">${nota.qtde}</td>
@@ -13163,7 +13315,9 @@
                         valor: tr.dataset.valor || notaAntiga.valor || "",
                         origem: notaAntiga.origem || "",
 
-                        statusHora: horaRegistrada,
+                        statusHora: horaRegistrada || notaAntiga.statusHora || "",
+                        statusData: tr.dataset.statusData || notaAntiga.statusData || "",
+                        statusUsuario: tr.dataset.statusUser || notaAntiga.statusUsuario || "",
                         anexos: notaAntiga.anexos || [],
                         ocorrencias: notaAntiga.ocorrencias || []
                     });
@@ -13289,6 +13443,8 @@
                         // MÁGICA DO MERGE: Mantém o valor do banco se existir, ou fica vazio se for nota nova
                         status: notaAntiga.status || "",
                         statusHora: notaAntiga.statusHora || "",
+                        statusData: notaAntiga.statusData || "",
+                        statusUsuario: notaAntiga.statusUsuario || "",
                         chegada: notaAntiga.chegada || "",
                         saida: notaAntiga.saida || "",
                         obs: notaAntiga.obs || "",
@@ -13302,6 +13458,8 @@
                 // 4. Executa a gravação atômica em bloco no Firestore
                 batch.set(notasDocRef, { notas });
                 await batch.commit();
+                await window.salvarSnapshotHistorico('notas', d, notas);
+                document.getElementById('banner-preview-hist-notas')?.remove();
 
                 // 🟢 PULO DO GATO: Alimenta o buscador global em segundo plano com as notas que acabaram de ser salvas
                 if (typeof window.atualizarMotorBuscaNotasAbsoluto === 'function') {
@@ -13332,41 +13490,107 @@
                 const tr = e.target.closest('tr');
                 if (tr) {
                     tr.style.backgroundColor = getRowBackgroundStyle(val);
-                    // Carimba a hora atual no TR pra que o autosave consiga ler e mandar pro banco
-                    tr.dataset.horaStatus = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                    const agora = new Date();
+                    const nomeUser = window.usuarioLogadoNome
+                        || (typeof auth !== 'undefined' && auth.currentUser?.displayName)
+                        || document.getElementById('header-user-nome')?.innerText
+                        || "Usuário";
+
+                    tr.dataset.horaStatus = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                    tr.dataset.statusData = agora.toLocaleDateString('pt-BR');
+                    tr.dataset.statusUser = String(nomeUser).trim();
                 }
                 autoSaveNotasSilencioso();
             }
         });
         tbodyOperacaoNotas.addEventListener('blur', (e) => { if (e.target.dataset.live === 'placa') { const novaPlaca = e.target.textContent.trim().toUpperCase(); const tr = e.target.closest('tr'); const cache = window.motoristasHistoricoCache[novaPlaca]; if (cache) { tr.querySelector('[data-live="motorista"]').innerText = cache.motorista || ""; tr.querySelector('[data-live="telefone"]').innerText = cache.telefone || ""; } } if (e.target.classList.contains('live-edit')) autoSaveNotasSilencioso(); }, true);
 
+        // ================= TOOLTIP DE AUDITORIA DE STATUS (DELAY 2s + ANCORADO NA CÉLULA) =================
+        (function inicializarTooltipStatusNotas() {
+            let tooltipEl = document.getElementById('status-audit-tooltip');
+            if (!tooltipEl) {
+                tooltipEl = document.createElement('div');
+                tooltipEl.id = 'status-audit-tooltip';
+            }
+
+            let hoverTimer = null;
+            let celulaAtual = null;
+
+            const esconderTooltip = () => {
+                clearTimeout(hoverTimer);
+                hoverTimer = null;
+                if (celulaAtual) celulaAtual.style.zIndex = '';
+                celulaAtual = null;
+                tooltipEl.classList.remove('show');
+                if (tooltipEl.parentNode) tooltipEl.parentNode.removeChild(tooltipEl);
+            };
+
+            tbodyOperacaoNotas.addEventListener('mouseover', (e) => {
+                const tdStatus = e.target.closest('td[data-live="status"]');
+                if (!tdStatus) return;
+                if (tdStatus === celulaAtual) return;
+
+                esconderTooltip();
+                celulaAtual = tdStatus;
+
+                const tr = tdStatus.closest('tr');
+                if (!tr) return;
+
+                const usuario = tr.dataset.statusUser || "";
+                const dataAlt = tr.dataset.statusData || "";
+                const horaAlt = tr.dataset.horaStatus || "";
+
+                if (!usuario && !dataAlt && !horaAlt) return;
+
+                hoverTimer = setTimeout(() => {
+                    if (celulaAtual !== tdStatus) return;
+
+                    tdStatus.style.zIndex = '9999';
+                    tooltipEl.innerHTML = `
+                        <div style="font-weight: 800; color: #60a5fa; margin-bottom: 2px;">
+                            <i class="ph-bold ph-user-circle"></i> ${usuario || 'Não identificado'}
+                        </div>
+                        <div style="color: #cbd5e1; font-size: 11px;">
+                            <i class="ph-bold ph-clock"></i> ${dataAlt ? `${dataAlt} às ` : ''}${horaAlt || '--:--'}
+                        </div>
+                    `;
+                    tdStatus.appendChild(tooltipEl);
+                    requestAnimationFrame(() => tooltipEl.classList.add('show'));
+                }, 1000);
+            });
+
+            tbodyOperacaoNotas.addEventListener('mouseout', (e) => {
+                const tdStatus = e.target.closest('td[data-live="status"]');
+                if (!tdStatus) return;
+                if (!tdStatus.contains(e.relatedTarget)) {
+                    esconderTooltip();
+                }
+            });
+
+            tbodyOperacaoNotas.addEventListener('mousedown', esconderTooltip);
+            window.addEventListener('scroll', esconderTooltip, true);
+        })();
+
+
         // ================= MONTAGEM BASE =================
         const tbodyEditorNotas = document.querySelector('#tabela-editor-notas tbody');
 
-        window.abrirSuperEditorNotas = async (modo) => {
+        window.abrirSuperEditorNotas = async (modo = 'unificado') => {
             tbodyEditorNotas.innerHTML = "";
+            document.getElementById('banner-preview-hist-notas')?.remove();
             const btnBuscar = document.getElementById('btn-buscar-editor-notas');
             const boxImport = document.getElementById('controles-importacao-notas');
+            if (btnBuscar) btnBuscar.style.display = "inline-flex";
+            if (boxImport) boxImport.style.display = "flex";
+
             document.getElementById('modal-editor-notas').classList.add('active');
 
-            if (modo === 'manual') {
-                btnBuscar.style.display = "none";
-                boxImport.style.display = "none";
-                const d = document.getElementById('editor-notas-data').value;
-                if (d) await carregarNotasParaEdicao(d);
-                window.adicionarLinhaNotas();
-            } else if (modo === 'importar') {
-                btnBuscar.style.display = "none";
-                boxImport.style.display = "block";
-                const d = document.getElementById('editor-notas-data').value;
-                if (d) await carregarNotasParaEdicao(d);
-            } else {
-                btnBuscar.style.display = "block";
-                boxImport.style.display = "none";
-                const d = document.getElementById('editor-notas-data').value;
-                if (d) await carregarNotasParaEdicao(d);
-                else tbodyEditorNotas.innerHTML = `<tr><td colspan="15" align="center" style="padding: 20px;">Selecione a data no topo para editar.</td></tr>`;
+            const inputData = document.getElementById('editor-notas-data');
+            if (inputData && !inputData.value) {
+                const hoje = new Date();
+                inputData.value = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
             }
+            if (inputData?.value) await carregarNotasParaEdicao(inputData.value);
         };
 
         async function carregarNotasParaEdicao(dataSel) {
@@ -13903,28 +14127,191 @@
             }
         }
 
-        window.abrirSuperEditorPainel = async (modo) => {
+        // ================= MOTOR DE HISTÓRICO DE MONTAGENS (ÚLTIMAS 5 VERSÕES) =================
+        window._versoesHistoricoCache = [];
+
+        function obterDadosUsuarioAtualHistorico() {
+            const user = (typeof auth !== 'undefined' && auth.currentUser) ? auth.currentUser : null;
+            const nome = window.usuarioLogadoNome || user?.displayName || document.getElementById('header-user-nome')?.innerText || "Usuário";
+            const foto = user?.photoURL || document.getElementById('header-user-foto')?.src || "";
+            return { nome: String(nome).trim(), foto };
+        }
+
+        // Salva um snapshot na subcoleção historico_montagens/{tipo}_{data}/versoes e mantém apenas as 5 últimas
+        window.salvarSnapshotHistorico = async (tipo, dataIso, arrayDados) => {
+            if (!dataIso || !Array.isArray(arrayDados)) return;
+            try {
+                const { nome, foto } = obterDadosUsuarioAtualHistorico();
+                const agora = new Date();
+                const dataHoraBR = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                const colRef = collection(db, "historico_montagens", `${tipo}_${dataIso}`, "versoes");
+
+                await addDoc(colRef, {
+                    tipo,
+                    dataOperacao: dataIso,
+                    timestamp: Date.now(),
+                    dataHoraBR,
+                    usuarioNome: nome,
+                    usuarioFoto: foto,
+                    qtdItens: arrayDados.length,
+                    dados: arrayDados
+                });
+
+                // Limpeza automática: mantém estritamente as 5 versões mais recentes
+                const snapVersoes = await getDocs(query(colRef, orderBy("timestamp", "desc")));
+                if (snapVersoes.docs.length > 5) {
+                    const excedentes = snapVersoes.docs.slice(5);
+                    await Promise.all(excedentes.map(d => deleteDoc(d.ref)));
+                }
+            } catch (e) {
+                console.error("Erro ao gravar histórico de montagem:", e);
+            }
+        };
+
+        // Abre o pop-up listando as últimas 5 versões da data selecionada
+        window.abrirModalHistoricoMontagem = async (tipo) => {
+            const inputId = tipo === 'painel' ? 'editor-painel-data' : 'editor-notas-data';
+            const dataIso = document.getElementById(inputId)?.value;
+            if (!dataIso) return alert("Selecione uma data no topo do editor primeiro.");
+
+            const modal = document.getElementById('modal-historico-montagem');
+            const titulo = document.getElementById('titulo-modal-historico');
+            const lista = document.getElementById('lista-historico-versoes');
+
+            const dataBR = dataIso.split('-').reverse().join('/');
+            if (titulo) {
+                titulo.innerHTML = `<i class="ph-bold ph-clock-counter-clockwise" style="color: var(--accent);"></i> Histórico ${tipo === 'painel' ? 'do Painel' : 'das Notas'} (${dataBR})`;
+            }
+            lista.innerHTML = `<div style="padding: 25px; text-align: center; color: var(--text-muted); font-weight: 600;"><i class="ph ph-spinner ph-spin"></i> Buscando últimas 5 versões...</div>`;
+            modal.classList.add('active');
+
+            try {
+                const colRef = collection(db, "historico_montagens", `${tipo}_${dataIso}`, "versoes");
+                const snap = await getDocs(query(colRef, orderBy("timestamp", "desc"), limit(5)));
+
+                window._versoesHistoricoCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+                if (window._versoesHistoricoCache.length === 0) {
+                    lista.innerHTML = `<div style="padding: 25px; text-align: center; color: var(--text-muted); font-weight: 600;">Nenhum histórico salvo ainda para o dia ${dataBR}.</div>`;
+                    return;
+                }
+
+                const labelItem = tipo === 'painel' ? 'veículo(s)' : 'nota(s)';
+
+                lista.innerHTML = window._versoesHistoricoCache.map((v, idx) => {
+                    const avatarHtml = v.usuarioFoto
+                        ? `<img src="${v.usuarioFoto}" style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid var(--accent); flex-shrink: 0;">`
+                        : `<div style="width: 38px; height: 38px; border-radius: 50%; background: rgba(59,130,246,0.15); color: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; flex-shrink: 0;">${(v.usuarioNome || 'U').charAt(0).toUpperCase()}</div>`;
+
+                    const badgeAtual = idx === 0
+                        ? `<span style="font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: rgba(16,185,129,0.15); color: var(--success); margin-left: 6px;">MAIS RECENTE</span>`
+                        : '';
+
+                    return `
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-main);">
+                            <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+                                ${avatarHtml}
+                                <div style="min-width: 0;">
+                                    <div style="font-size: 13px; font-weight: 800; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                        ${v.usuarioNome || 'Usuário'}${badgeAtual}
+                                    </div>
+                                    <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 2px;">
+                                        🕒 ${v.dataHoraBR} &nbsp;•&nbsp; <b>${v.qtdItens} ${labelItem}</b>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-primary" onclick="window.visualizarVersaoHistorico('${tipo}', ${idx})" style="padding: 6px 12px; font-size: 11.5px; font-weight: 700; white-space: nowrap;">
+                                <i class="ph-bold ph-eye"></i> Abrir
+                            </button>
+                        </div>
+                    `;
+                }).join('');
+            } catch (e) {
+                console.error("Erro ao carregar histórico:", e);
+                lista.innerHTML = `<div style="padding: 20px; text-align: center; color: var(--danger);">Erro ao carregar histórico.</div>`;
+            }
+        };
+
+        // Carrega a versão escolhida dentro do editor + exibe faixa amarela para confirmar restauração ou cancelar
+        window.visualizarVersaoHistorico = (tipo, idx) => {
+            const versao = window._versoesHistoricoCache[idx];
+            if (!versao) return;
+
+            document.getElementById('modal-historico-montagem')?.classList.remove('active');
+
+            const modalEditorId = tipo === 'painel' ? 'modal-editor-painel' : 'modal-editor-notas';
+            const modalBody = document.querySelector(`#${modalEditorId} .modal-body`);
+
+            // Remove banner anterior se existir
+            const bannerAntigo = document.getElementById(`banner-preview-hist-${tipo}`);
+            if (bannerAntigo) bannerAntigo.remove();
+
+            // Injeta os dados da versão na tabela do editor
+            if (tipo === 'painel') {
+                tbodyPainel.innerHTML = "";
+                const fragment = document.createDocumentFragment();
+                (versao.dados || []).forEach(r => window.adicionarLinhaPainel(r, fragment));
+                tbodyPainel.appendChild(fragment);
+            } else {
+                tbodyEditorNotas.innerHTML = "";
+                tbodyEditorNotas.style.display = 'none';
+                (versao.dados || []).forEach(n => window.adicionarLinhaNotas(n));
+                tbodyEditorNotas.style.display = '';
+            }
+
+            // Exibe banner de pré-visualização com botão de cancelar (voltar ao atual)
+            if (modalBody) {
+                const banner = document.createElement('div');
+                banner.id = `banner-preview-hist-${tipo}`;
+                banner.style.cssText = `
+                    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+                    padding: 10px 14px; margin-bottom: 10px; border-radius: 8px;
+                    background: rgba(245, 158, 11, 0.15); border: 1.5px solid var(--warning);
+                    color: var(--warning); font-size: 12px; font-weight: 700;
+                `;
+                banner.innerHTML = `
+                    <span>
+                        <i class="ph-bold ph-clock-counter-clockwise"></i>
+                        Visualizando versão de <b>${versao.dataHoraBR}</b> (salva por <b>${versao.usuarioNome}</b> — ${versao.qtdItens} itens).
+                        Clique em <b>Salvar</b> para restaurar esta versão.
+                    </span>
+                    <button type="button" class="btn btn-secondary" onclick="window.cancelarPreviewHistorico('${tipo}')" style="padding: 5px 10px; font-size: 11px;">
+                        Voltar para Versão Atual
+                    </button>
+                `;
+                modalBody.prepend(banner);
+            }
+        };
+
+        window.cancelarPreviewHistorico = (tipo) => {
+            const banner = document.getElementById(`banner-preview-hist-${tipo}`);
+            if (banner) banner.remove();
+
+            if (tipo === 'painel') {
+                const d = document.getElementById('editor-painel-data')?.value;
+                if (d) carregarPainelParaEdicao(d, true);
+            } else {
+                const d = document.getElementById('editor-notas-data')?.value;
+                if (d) carregarNotasParaEdicao(d);
+            }
+        };
+
+        window.abrirSuperEditorPainel = async (modo = 'unificado') => {
             tbodyPainel.innerHTML = "";
+            document.getElementById('banner-preview-hist-painel')?.remove();
             const btnBuscar = document.getElementById('btn-buscar-editor-painel');
             const boxImport = document.getElementById('controles-importacao-painel');
+            if (btnBuscar) btnBuscar.style.display = "inline-flex";
+            if (boxImport) boxImport.style.display = "flex";
+
             document.getElementById('modal-editor-painel').classList.add('active');
 
-            const d = document.getElementById('editor-painel-data').value;
-
-            if (modo === 'manual') {
-                btnBuscar.style.display = "none";
-                boxImport.style.display = "none";
-                if (d) await carregarPainelParaEdicao(d, false);
-                window.adicionarLinhaPainel();
-            } else if (modo === 'importar') {
-                btnBuscar.style.display = "none";
-                boxImport.style.display = "block";
-            } else {
-                btnBuscar.style.display = "block";
-                boxImport.style.display = "none";
-                if (d) await carregarPainelParaEdicao(d, true);
-                else tbodyPainel.innerHTML = `<tr><td colspan="16" align="center" style="padding: 20px;">Selecione a data no topo para editar.</td></tr>`;
+            const inputData = document.getElementById('editor-painel-data');
+            if (inputData && !inputData.value) {
+                const hoje = new Date();
+                inputData.value = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
             }
+            if (inputData?.value) await carregarPainelParaEdicao(inputData.value, true);
         };
 
         window.adicionarLinhaPainel = (dados = {}, targetContainer = tbodyPainel) => {
@@ -14069,6 +14456,8 @@
                 });
 
                 await setDoc(doc(db, "painel_diario", d), { rotas });
+                await window.salvarSnapshotHistorico('painel', d, rotas);
+                document.getElementById('banner-preview-hist-painel')?.remove();
                 if (document.getElementById('mon-data-select')?.value === d) {
                     document.getElementById('btn-carregar-painel').click();
                 }
@@ -23830,27 +24219,27 @@ document.querySelectorAll('tbody').forEach(tbody => {
             }
         });
 
-        // ================= CONFERÊNCIA DE TRANSPORTES (EDI SEM FILTRO / GRID COM FILTRO NA COLUNA D) =================
+        // ================= CONFERÊNCIA DE TRANSPORTES (BLINDADA CONTRA FALSOS POSITIVOS) =================
 
         window.abrirModalConferencia = function() {
             const inputDataConf = document.getElementById('data-conferencia-transporte');
             if (inputDataConf) {
-                const dataMontador = document.getElementById('editor-data-select')?.value;
+                const dataMontador = document.getElementById('editor-painel-data')?.value;
                 const dataMonitoramento = document.getElementById('mon-data-select')?.value;
-                
+
                 if (dataMontador) {
                     inputDataConf.value = dataMontador;
                 } else if (dataMonitoramento) {
                     inputDataConf.value = dataMonitoramento;
                 } else if (!inputDataConf.value) {
                     const hoje = new Date();
-                    inputDataConf.value = new Date(hoje.getTime() - (hoje.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+                    inputDataConf.value = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
                 }
             }
-            
+
             document.getElementById('resultado-conferencia').style.display = 'none';
             document.getElementById('lista-erros-conferencia').innerHTML = '';
-            
+
             const inputEdi = document.getElementById('input-conf-edi');
             const inputGrid = document.getElementById('input-conf-grid');
             if (inputEdi) inputEdi.value = '';
@@ -23867,15 +24256,22 @@ document.querySelectorAll('tbody').forEach(tbody => {
             if (e.target.files.length > 0) processarArquivoConferenciaFirebase(e.target.files[0], 'GRID');
         });
 
+        // Normaliza lista de transportes: remove zeros à esquerda, deduplica e ordena numericamente
+        function normalizarTransportesArray(texto) {
+            const nums = String(texto || '').match(/\d+/g) || [];
+            const unicos = [...new Set(nums.map(n => String(parseInt(n, 10))).filter(n => n !== 'NaN'))];
+            return unicos.sort((a, b) => Number(a) - Number(b));
+        }
+
         async function processarArquivoConferenciaFirebase(file, tipo) {
             const dataSel = document.getElementById('data-conferencia-transporte').value;
             if (!dataSel) return alert('Selecione a data da operação no modal primeiro!');
-            
+
             const [anoStr, mesStr, diaStr] = dataSel.split('-');
 
             const divResultado = document.getElementById('resultado-conferencia');
             const listaErros = document.getElementById('lista-erros-conferencia');
-            
+
             divResultado.style.display = 'block';
             listaErros.innerHTML = '<div style="text-align:center; padding:20px; font-weight:bold;">Lendo arquivo e cruzando com o banco de dados...</div>';
 
@@ -23893,72 +24289,80 @@ document.querySelectorAll('tbody').forEach(tbody => {
                         const data = new Uint8Array(e.target.result);
                         const wb = XLSX.read(data, { type: 'array', raw: false });
                         const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
-                        
+
+                        // Localiza a linha de cabeçalho dinamicamente (com fallback para linha 0)
+                        let hIdx = 0;
+                        let idxPlaca = tipo === 'EDI' ? 3 : 6;
+                        let idxTransp = tipo === 'EDI' ? 4 : 1;
+                        let idxDataGrid = 3;
+
+                        for (let i = 0; i < Math.min(rows.length, 15); i++) {
+                            if (!rows[i]) continue;
+                            const h = rows[i].map(x => String(x || '').toUpperCase().trim());
+                            if (tipo === 'GRID' && (h.includes('NºTRANSP.') || h.includes('PLACA'))) {
+                                hIdx = i;
+                                const pIdx = h.indexOf('PLACA');
+                                const tIdx = h.indexOf('NºTRANSP.');
+                                const dIdx = h.findIndex(c => c.includes('DT.SAÍDA') || c.includes('DT.SAIDA'));
+                                if (pIdx !== -1) idxPlaca = pIdx;
+                                if (tIdx !== -1) idxTransp = tIdx;
+                                if (dIdx !== -1) idxDataGrid = dIdx;
+                                break;
+                            }
+                            if (tipo === 'EDI' && (h.includes('Nº TRANSPORTE') || h.includes('NNF'))) {
+                                hIdx = i;
+                                const tIdx = h.findIndex(c => c.includes('Nº TRANSPORTE'));
+                                if (tIdx !== -1) idxTransp = tIdx;
+                                break;
+                            }
+                        }
+
                         const mapaExcel = new Map();
 
-                        const idxPlaca = tipo === 'EDI' ? 3 : 6;
-                        const idxTransp = tipo === 'EDI' ? 4 : 1;
-                        const idxDataGrid = 3; // Coluna D no GRID
-
-                        for (let i = 1; i < rows.length; i++) { 
+                        for (let i = hIdx + 1; i < rows.length; i++) {
                             const row = rows[i];
                             if (!row || !row[idxPlaca]) continue;
 
-                            // 🟢 REGRA DE DATA BLINDADA PARA O GRID (TRATAMENTO COMPLETO)
+                            // 🟢 REGRA DE DATA BLINDADA PARA O GRID (Com padStart e suporte a ano 2 dígitos)
                             if (tipo === 'GRID') {
                                 let dataColunaD = row[idxDataGrid];
                                 let dStr = '';
 
                                 if (dataColunaD !== undefined && dataColunaD !== null && dataColunaD !== '') {
                                     if (dataColunaD instanceof Date) {
-                                        dStr = new Date(dataColunaD.getTime() - (dataColunaD.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+                                        dStr = `${dataColunaD.getFullYear()}-${String(dataColunaD.getMonth() + 1).padStart(2, '0')}-${String(dataColunaD.getDate()).padStart(2, '0')}`;
                                     } else if (typeof dataColunaD === 'number') {
-                                        // Caso venha como número serial do Excel
-                                        const excelDate = new Date(Math.round((dataColunaD - (25567 + 2)) * 86400 * 1000));
+                                        const excelDate = new Date(Math.round((dataColunaD - 25569) * 86400 * 1000));
                                         dStr = excelDate.toISOString().split('T')[0];
                                     } else {
-                                        let textoData = String(dataColunaD).trim().split(' ')[0];
+                                        const textoData = String(dataColunaD).trim().split(' ')[0];
                                         if (textoData.includes('/')) {
                                             const partes = textoData.split('/');
                                             if (partes.length === 3) {
-                                                // Suporta tanto DD/MM/YYYY quanto MM/DD/YYYY
                                                 if (partes[0].length === 4) {
-                                                    dStr = `${partes[0]}-${partes[1]}-${partes[2]}`; // YYYY/MM/DD
+                                                    dStr = `${partes[0]}-${partes[1].padStart(2, '0')}-${partes[2].padStart(2, '0')}`;
                                                 } else {
-                                                    dStr = `${partes[2]}-${partes[1]}-${partes[0]}`; // DD/MM/YYYY
+                                                    const anoFmt = partes[2].length === 2 ? `20${partes[2]}` : partes[2];
+                                                    dStr = `${anoFmt}-${partes[1].padStart(2, '0')}-${partes[0].padStart(2, '0')}`;
                                                 }
                                             }
                                         } else if (textoData.includes('-')) {
-                                            dStr = textoData; // YYYY-MM-DD
+                                            dStr = textoData;
                                         }
                                     }
                                 }
 
-                                // Compara a data formatada (YYYY-MM-DD) com a data selecionada na tela (dataSel)
-                                if (dStr !== dataSel) {
-                                    continue; // Pula se não pertencer ao dia exato
-                                }
+                                if (dStr !== dataSel) continue;
                             }
 
                             const placa = String(row[idxPlaca]).toUpperCase().replace(/[^A-Z0-9]/g, '');
                             if (placa.length < 5) continue;
 
-                            const transpBruto = String(row[idxTransp] || '');
-                            const numerosTransp = transpBruto.match(/\d+/g); 
-                            const transpLimpo = numerosTransp ? numerosTransp.join(' ') : '';
-
-                            if (transpLimpo) {
-                                if (mapaExcel.has(placa)) {
-                                    let atual = mapaExcel.get(placa);
-                                    let arrayAtual = atual.split(' ');
-                                    let novosNumeros = transpLimpo.split(' ');
-                                    novosNumeros.forEach(num => {
-                                        if (!arrayAtual.includes(num)) arrayAtual.push(num);
-                                    });
-                                    mapaExcel.set(placa, arrayAtual.join(' '));
-                                } else {
-                                    mapaExcel.set(placa, transpLimpo);
-                                }
+                            const novosNums = normalizarTransportesArray(row[idxTransp]);
+                            if (novosNums.length > 0) {
+                                if (!mapaExcel.has(placa)) mapaExcel.set(placa, new Set());
+                                const setAtual = mapaExcel.get(placa);
+                                novosNums.forEach(n => setAtual.add(n));
                             }
                         }
 
@@ -23967,7 +24371,14 @@ document.querySelectorAll('tbody').forEach(tbody => {
                             return;
                         }
 
-                        compararArrayFirebaseComExcel(rotasPainel, mapaExcel, dataSel);
+                        // Converte os Sets em strings ordenadas
+                        const mapaExcelFinal = new Map();
+                        mapaExcel.forEach((setNums, placa) => {
+                            const arr = [...setNums].sort((a, b) => Number(a) - Number(b));
+                            mapaExcelFinal.set(placa, arr.join(' '));
+                        });
+
+                        compararArrayFirebaseComExcel(rotasPainel, mapaExcelFinal, dataSel);
 
                     } catch (error) {
                         console.error("Erro na leitura da planilha de conferência:", error);
@@ -23985,36 +24396,63 @@ document.querySelectorAll('tbody').forEach(tbody => {
             const listaErros = document.getElementById('lista-erros-conferencia');
             let divergencias = [];
 
+            // 1. Agrupa as rotas válidas do painel por placa ativa (evita falso positivo em Seg. Viagem / múltiplas linhas)
+            const gruposPorPlaca = new Map();
+
             rotasPainel.forEach((rota, indexInFirebase) => {
-                let placaOriginal = String(rota.placa || "").toUpperCase().replace(/[^A-Z0-9]/g, '');
-                let placaTroca = String(rota.troca || "").toUpperCase().replace(/[^A-Z0-9]/g, '');
-                
+                const statusRota = String(rota.status || "").trim().toUpperCase();
+                // Ignora linhas que não pertencem à saída do dia (Pernoite, Parada, Sinistrado)
+                if (statusRota.includes('PERNOITE') || statusRota.includes('PARADA') || statusRota.includes('SINISTRADO')) {
+                    return;
+                }
+
+                const placaOriginal = String(rota.placa || "").toUpperCase().replace(/[^A-Z0-9]/g, '');
+                const placaTroca = String(rota.troca || "").toUpperCase().replace(/[^A-Z0-9]/g, '');
                 if (!placaOriginal) return;
 
-                let placaAtivaPesquisa = placaTroca.length >= 7 ? placaTroca : placaOriginal;
+                const placaAtiva = placaTroca.length >= 7 ? placaTroca : placaOriginal;
 
-                let transporteExcel = mapaExcel.get(placaAtivaPesquisa);
-                if (!transporteExcel && placaTroca) {
-                    transporteExcel = mapaExcel.get(placaOriginal);
+                if (!gruposPorPlaca.has(placaAtiva)) {
+                    gruposPorPlaca.set(placaAtiva, []);
+                }
+                gruposPorPlaca.get(placaAtiva).push({ rota, indexInFirebase, placaOriginal, placaTroca });
+            });
+
+            // 2. Compara cada placa do painel com o Excel
+            gruposPorPlaca.forEach((itensPlaca, placaAtiva) => {
+                const primeiro = itensPlaca[0];
+                let transporteExcel = mapaExcel.get(placaAtiva);
+                if (!transporteExcel && primeiro.placaTroca) {
+                    transporteExcel = mapaExcel.get(primeiro.placaOriginal);
+                }
+                if (!transporteExcel) return;
+
+                const arrExcel = normalizarTransportesArray(transporteExcel);
+                const strExcel = arrExcel.join(' ');
+
+                // Se a placa tem múltiplas linhas no painel, valida primeiro se a UNIÃO delas já bate 100% com o Excel
+                const uniaoPainel = normalizarTransportesArray(itensPlaca.map(i => i.rota.transporte || '').join(' '));
+                if (uniaoPainel.join(' ') === strExcel) {
+                    return; // Tudo certo! Os transportes da placa no painel conferem com o arquivo
                 }
 
-                if (transporteExcel) {
-                    let transpPainelBruto = String(rota.transporte || "").trim();
-                    let numerosPainel = transpPainelBruto.match(/\d+/g) || [];
-                    let transpPainelLimpo = numerosPainel.join(' ');
-                    
-                    let arrayPainel = transpPainelLimpo.split(' ').sort().join(' ');
-                    let arrayExcel = transporteExcel.split(' ').sort().join(' ');
+                // Se houver divergência real, aponta na linha correspondente
+                itensPlaca.forEach(item => {
+                    const arrPainelLinha = normalizarTransportesArray(item.rota.transporte);
+                    // Se o veículo tem mais de uma linha e essa linha específica já é um subconjunto válido do Excel, não acusa erro nela
+                    if (itensPlaca.length > 1 && arrPainelLinha.length > 0 && arrPainelLinha.every(n => arrExcel.includes(n))) {
+                        return;
+                    }
 
-                    if (arrayPainel !== arrayExcel) {
+                    if (arrPainelLinha.join(' ') !== strExcel) {
                         divergencias.push({
-                            indiceFirebase: indexInFirebase,
-                            placaExibicao: placaTroca ? `${placaOriginal} (Troca: ${placaTroca})` : placaOriginal,
-                            transpPainel: transpPainelBruto || 'VAZIO',
-                            transpCorretoExcel: transporteExcel
+                            indiceFirebase: item.indexInFirebase,
+                            placaExibicao: item.placaTroca ? `${item.placaOriginal} (Troca: ${item.placaTroca})` : item.placaOriginal,
+                            transpPainel: String(item.rota.transporte || "").trim() || 'VAZIO',
+                            transpCorretoExcel: strExcel
                         });
                     }
-                }
+                });
             });
 
             if (divergencias.length === 0) {
@@ -24047,14 +24485,14 @@ document.querySelectorAll('tbody').forEach(tbody => {
             try {
                 const docRef = doc(db, "painel_diario", dataSel);
                 const snapPainel = await getDoc(docRef);
-                
+
                 if (snapPainel.exists()) {
                     let rotas = snapPainel.data().rotas || [];
-                    
+
                     if (rotas[indiceFirebase] !== undefined) {
                         rotas[indiceFirebase].transporte = novoValor;
-                        
-                        await setDoc(docRef, { rotas: rotas }); 
+
+                        await setDoc(docRef, { rotas: rotas });
 
                         btnElement.innerHTML = '<i class="ph ph-check"></i> Corrigido';
                         btnElement.classList.replace('btn-success', 'btn-secondary');
