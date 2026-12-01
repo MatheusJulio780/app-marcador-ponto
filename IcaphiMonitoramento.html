@@ -4762,7 +4762,7 @@
                 <div class="header-left">
                     <div class="header-icon-box"><i class="ph-bold ph-chart-bar"></i></div>
                     <div class="header-title-wrap">
-                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.13</span></h2>
+                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.13.1</span></h2>
                         <span class="header-subtitle">Acompanhamento de rotas e entregas em tempo real</span>
                     </div>
                 </div>
@@ -4853,31 +4853,31 @@
                 <div class="table-wrapper">
                     <table id="tabela-monitoramento">
                         <colgroup>
-                            <col style="width: 4%;">
-                            <col style="width: 4%;">
-                            <col style="width: 4%;">
-                            <col style="width: 4%;">
-                            <col style="width: 4%;">
-                            <col style="width: 4%;">
-                            <col style="width: 6%;">
-                            <col style="width: 5%;">
-                            <col style="width: 6%;">
-                            <col style="width: 3%;">
-                            <col style="width: 4%;">
-                            <col style="width: 3%;">
-                            <col style="width: 4%;">
-                            <col style="width: 4%;">
-                            <col style="width: 3%;">
-                            <col style="width: 3%;">
-                            <col style="width: 4%;">
-                            <col style="width: 3%;">
-                            <col style="width: 9%;">
-                            <col style="width: 3%;">
-                            <col style="width: 3%;">
-                            <col style="width: 4%;">
-                            <col style="width: 4%;">
-                            <col style="width: 3%;">
-                            <col style="width: 3%;">
+                            <col style="width: 5%;">    <!-- PLACA -->
+                            <col style="width: 4.5%;">  <!-- TROCA -->
+                            <col style="width: 4.5%;">  <!-- PERFIL -->
+                            <col style="width: 3%;">    <!-- TIPO -->
+                            <col style="width: 4.5%;">  <!-- O.C. -->
+                            <col style="width: 5%;">    <!-- TRANS. -->
+                            <col style="width: 6.5%;">  <!-- MOT. -->
+                            <col style="width: 6%;">    <!-- CONT. -->
+                            <col style="width: 5%;">    <!-- ST. PAINEL -->
+                            <col style="width: 2.5%;">  <!-- Q.NF -->
+                            <col style="width: 4%;">    <!-- PESO -->
+                            <col style="width: 3%;">    <!-- KM -->
+                            <col style="width: 7.5%;">  <!-- REGIÃO -->
+                            <col style="width: 7%;">    <!-- AJUDANTE -->
+                            <col style="width: 2.2%;">  <!-- DEV -->
+                            <col style="width: 2.2%;">  <!-- REEN -->
+                            <col style="width: 2.5%;">  <!-- P+Q -->
+                            <col style="width: 2.3%;">  <!-- PARC -->
+                            <col style="width: 8.5%;">  <!-- ST. ROTA -->
+                            <col style="width: 2.3%;">  <!-- PEN -->
+                            <col style="width: 2.3%;">  <!-- REAL -->
+                            <col style="width: 2.7%;">  <!-- % APP -->
+                            <col style="width: 2.3%;">  <!-- 100% -->
+                            <col style="width: 2.5%;">  <!-- PAL. -->
+                            <col style="width: 2.2%;">  <!-- QTD -->
                         </colgroup>
                         <thead>
                             <tr>
@@ -14624,22 +14624,21 @@
             inicializarContainerDragAndDrop('#tabela-editor-painel');
         });
 
-        // ================= EDITOR DE LAYOUT AVANÇADO (SEM SENHA E FLUTUANTE) =================
+        // ================= EDITOR DE LAYOUT AVANÇADO (ESTILO EXCEL — CORRIGIDO) =================
         let layoutDesbloqueado = false;
-
-        // Memória de cache para rollback (Cancelar) e persistência
-        let estadoOriginal = { colunas: [], linhas: [], fonte: "12" };
+        let estadoOriginal = { tabelas: {}, fonte: "12" };
         let layoutSalvoEmMemoria = null;
 
-        // --- SISTEMA DE PERSISTÊNCIA ---
+        // 1. Carrega preferências salvas (agora separadas por ID de tabela)
         function carregarMemoriaLayout() {
-            const saved = localStorage.getItem('icaphi_layout_prefs');
+            const saved = localStorage.getItem('icaphi_layout_prefs_v2');
             if (saved) {
                 try { layoutSalvoEmMemoria = JSON.parse(saved); }
                 catch (e) { layoutSalvoEmMemoria = null; }
             }
         }
 
+        // 2. Aplica o layout salvo apenas nas tabelas que possuem ID correspondente
         function aplicarLayoutSalvo() {
             if (!layoutSalvoEmMemoria) return;
 
@@ -14651,36 +14650,40 @@
                 if (lbl) lbl.innerText = layoutSalvoEmMemoria.fonte;
             }
 
-            if (layoutSalvoEmMemoria.colunas) {
-                document.querySelectorAll('colgroup col').forEach((col, i) => {
-                    if (layoutSalvoEmMemoria.colunas[i]) col.style.width = layoutSalvoEmMemoria.colunas[i];
-                });
-            }
+            if (layoutSalvoEmMemoria.tabelas) {
+                Object.entries(layoutSalvoEmMemoria.tabelas).forEach(([tableId, cfg]) => {
+                    const table = document.getElementById(tableId);
+                    if (!table) return;
 
-            if (layoutSalvoEmMemoria.linhas) {
-                document.querySelectorAll('tbody tr').forEach((tr, i) => {
-                    if (layoutSalvoEmMemoria.linhas[i]) {
-                        tr.style.height = layoutSalvoEmMemoria.linhas[i];
-                        tr.querySelectorAll('td').forEach(td => td.style.height = layoutSalvoEmMemoria.linhas[i]);
+                    if (cfg.tableWidth) {
+                        table.style.width = cfg.tableWidth;
+                        table.style.minWidth = cfg.tableWidth;
+                    }
+
+                    const cols = table.querySelectorAll('colgroup col');
+                    if (Array.isArray(cfg.colunas)) {
+                        cols.forEach((col, i) => {
+                            if (cfg.colunas[i]) col.style.width = cfg.colunas[i];
+                        });
                     }
                 });
             }
         }
 
-        // Inicializa a persistência
         carregarMemoriaLayout();
         aplicarLayoutSalvo();
 
-        // --- FUNÇÕES DE CAPTURA E LIMPEZA ---
+        // 3. Captura o estado atual antes de editar (para o botão Cancelar)
         function capturarEstadoOriginal() {
-            estadoOriginal.colunas = [];
-            document.querySelectorAll('colgroup col').forEach(col => {
-                estadoOriginal.colunas.push({ element: col, width: col.style.width || window.getComputedStyle(col).width });
-            });
-
-            estadoOriginal.linhas = [];
-            document.querySelectorAll('tbody tr').forEach(tr => {
-                estadoOriginal.linhas.push({ element: tr, height: tr.style.height || window.getComputedStyle(tr).height });
+            estadoOriginal.tabelas = {};
+            document.querySelectorAll('table[id]').forEach(table => {
+                if (table.offsetParent === null) return; // Ignora tabelas ocultas
+                const cols = Array.from(table.querySelectorAll('colgroup col')).map(col => col.style.width || '');
+                estadoOriginal.tabelas[table.id] = {
+                    tableWidth: table.style.width || '',
+                    tableMinWidth: table.style.minWidth || '',
+                    colunas: cols
+                };
             });
 
             const rootFontSize = document.documentElement.style.getPropertyValue('--tb-font-size');
@@ -14693,8 +14696,7 @@
         }
 
         function removerHandlesEdicao() {
-            document.querySelectorAll('.resizer-col, .resizer-row').forEach(el => el.remove());
-            document.querySelectorAll('tbody tr').forEach(tr => delete tr.dataset.resizerInjected);
+            document.querySelectorAll('.resizer-col').forEach(el => el.remove());
         }
 
         function encerrarModoEdicao() {
@@ -14704,25 +14706,12 @@
             removerHandlesEdicao();
         }
 
-        // --- FLUXO PRINCIPAL: ATIVAR, REDEFINIR, SALVAR E CANCELAR ---
-
-        // 1. Ativar Modo Editor (Navega para o Monitoramento, fecha Configurações e abre o bloco flutuante)
+        // --- ATIVAR MODO EDITOR ---
         window.ativarModoEditorLayout = function() {
-            layoutDesbloqueado = true;
-            capturarEstadoOriginal();
-
-            // 🟢 FECHA O MODAL DE CONFIGURAÇÕES
             const modalConfig = document.getElementById('modal-config');
-            if (modalConfig) {
-                modalConfig.classList.remove('active'); // Remove a classe que mantém ele aberto
-            }
-            
-            // (Opcional) Se você usa a função global de fechar, garante que vai fechar:
-            if (typeof window.fecharModal === 'function') {
-                window.fecharModal('modal-config');
-            }
+            if (modalConfig) modalConfig.classList.remove('active');
+            if (typeof window.fecharModal === 'function') window.fecharModal('modal-config');
 
-            // Redireciona automaticamente para a tela de Monitoramento
             const btnMenuMonitoramento = document.querySelector('[data-target="view-monitoramento"]');
             if (btnMenuMonitoramento) {
                 btnMenuMonitoramento.click();
@@ -14732,113 +14721,153 @@
                 if (viewMon) viewMon.style.display = 'block';
             }
 
-            // Exibe a barra flutuante no topo
+            layoutDesbloqueado = true;
+
             const floatingBar = document.getElementById('floating-layout-editor');
             if (floatingBar) floatingBar.style.display = 'flex';
 
-            ativarRedimensionamentoColunas();
-            injetarRowResizers();
+            // Aguarda 1 frame para a aba ficar visível antes de medir as larguras reais em px
+            requestAnimationFrame(() => {
+                capturarEstadoOriginal();
+                ativarRedimensionamentoColunas();
+            });
         };
 
-        // 2. Redefinir para o Layout Padrão do Sistema
+        // --- REDEFINIR PARA O PADRÃO ---
         window.redefinirLayoutPadrao = function() {
             if (!confirm("Tem certeza que deseja redefinir o layout das tabelas para o padrão original do sistema?")) return;
-
             localStorage.removeItem('icaphi_layout_prefs');
+            localStorage.removeItem('icaphi_layout_prefs_v2');
             layoutSalvoEmMemoria = null;
-
-            // Reseta variáveis CSS e estilos aplicados nas células
-            document.documentElement.style.removeProperty('--tb-font-size');
-
-            document.querySelectorAll('colgroup col').forEach(col => {
-                col.style.width = '';
-            });
-
-            document.querySelectorAll('tbody tr').forEach(tr => {
-                tr.style.height = '';
-                tr.querySelectorAll('td').forEach(td => td.style.height = '');
-            });
-
-            alert("Layout redefinido para o padrão com sucesso!");
+            location.reload();
         };
 
-        // 3. Salvar Layout no LocalStorage
+        // --- SALVAR LAYOUT ---
         window.salvarLayoutEditado = function() {
+            const configAtual = layoutSalvoEmMemoria && layoutSalvoEmMemoria.tabelas
+                ? { ...layoutSalvoEmMemoria.tabelas }
+                : {};
+
+            document.querySelectorAll('table[id]').forEach(table => {
+                if (table.offsetParent === null) return; // Só salva tabelas visíveis que foram editadas
+                const cols = table.querySelectorAll('colgroup col');
+                if (cols.length === 0) return;
+
+                configAtual[table.id] = {
+                    tableWidth: table.style.width || '',
+                    colunas: Array.from(cols).map(col => col.style.width || '')
+                };
+            });
+
             const configToSave = {
                 fonte: document.documentElement.style.getPropertyValue('--tb-font-size') || '12px',
-                colunas: [],
-                linhas: []
+                tabelas: configAtual
             };
 
-            document.querySelectorAll('colgroup col').forEach(col => {
-                configToSave.colunas.push(col.style.width || window.getComputedStyle(col).width);
-            });
-
-            document.querySelectorAll('tbody tr').forEach(tr => {
-                configToSave.linhas.push(tr.style.height || window.getComputedStyle(tr).height);
-            });
-
-            localStorage.setItem('icaphi_layout_prefs', JSON.stringify(configToSave));
+            localStorage.setItem('icaphi_layout_prefs_v2', JSON.stringify(configToSave));
             carregarMemoriaLayout();
             encerrarModoEdicao();
             alert("Layout salvo com sucesso!");
         };
 
-        // 4. Cancelar Alterações (Rollback)
+        // --- CANCELAR ALTERAÇÕES ---
         window.cancelarLayoutEditado = function() {
-            estadoOriginal.colunas.forEach(obj => { if (obj.element) obj.element.style.width = obj.width; });
-            estadoOriginal.linhas.forEach(obj => {
-                if (obj.element) {
-                    obj.element.style.height = obj.height;
-                    obj.element.querySelectorAll('td').forEach(td => td.style.height = obj.height);
-                }
+            Object.entries(estadoOriginal.tabelas).forEach(([tableId, cfg]) => {
+                const table = document.getElementById(tableId);
+                if (!table) return;
+                table.style.width = cfg.tableWidth;
+                table.style.minWidth = cfg.tableMinWidth;
+                table.querySelectorAll('colgroup col').forEach((col, i) => {
+                    col.style.width = cfg.colunas[i] || '';
+                });
             });
             document.documentElement.style.setProperty('--tb-font-size', estadoOriginal.fonte + 'px');
             encerrarModoEdicao();
         };
 
-        // Listener do Slider de Fonte Flutuante
-document.addEventListener('DOMContentLoaded', () => {
-    const sliderFont = document.getElementById('slider-font-tabela');
-    if (sliderFont) {
-        sliderFont.addEventListener('input', (e) => {
-            const val = e.target.value;
-            const lbl = document.getElementById('lbl-font-val');
-            if (lbl) lbl.innerText = val + "px";
-            document.documentElement.style.setProperty('--tb-font-size', val + 'px');
+        // --- SLIDER DE FONTE ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const sliderFont = document.getElementById('slider-font-tabela');
+            if (sliderFont) {
+                sliderFont.addEventListener('input', (e) => {
+                    const val = e.target.value;
+                    const lbl = document.getElementById('lbl-font-val');
+                    if (lbl) lbl.innerText = val + "px";
+                    document.documentElement.style.setProperty('--tb-font-size', val + 'px');
+                });
+            }
         });
-    }
-});
 
-// --- CONTROLES DE REDIMENSIONAMENTO ---
-function ativarRedimensionamentoColunas() {
-    if (!layoutDesbloqueado) return;
-    document.querySelectorAll('table').forEach(table => {
-        const cols = table.querySelectorAll('colgroup col');
-        const ths = table.querySelectorAll('thead th');
+        // --- MOTOR DE REDIMENSIONAMENTO DE COLUNAS (COMPENSANDO ZOOM CSS) ---
+        function ativarRedimensionamentoColunas() {
+            if (!layoutDesbloqueado) return;
 
-        if (cols.length > 0 && ths.length > 0) {
-            ths.forEach((th, i) => {
-                if (cols[i]) {
-                    const rect = th.getBoundingClientRect();
-                    if (!cols[i].style.width) cols[i].style.width = rect.width + 'px';
-                }
-                if (!th.querySelector('.resizer-col')) {
+            document.querySelectorAll('table[id]').forEach(table => {
+                if (table.offsetParent === null) return;
+
+                const cols = table.querySelectorAll('colgroup col');
+                const ths = table.querySelectorAll('thead th');
+                if (cols.length === 0 || ths.length === 0) return;
+
+                // 1. Usa offsetWidth (largura CSS real, imune ao zoom) para não encolher a tabela
+                const largurasAtuais = Array.from(ths).map(th => Math.round(th.offsetWidth));
+                let larguraTotalTabela = 0;
+
+                largurasAtuais.forEach((w, i) => {
+                    const wFinal = Math.max(24, w);
+                    if (cols[i]) cols[i].style.width = `${wFinal}px`;
+                    larguraTotalTabela += wFinal;
+                });
+
+                table.style.tableLayout = 'fixed';
+                table.style.width = `${larguraTotalTabela}px`;
+                table.style.minWidth = `${larguraTotalTabela}px`;
+
+                // 2. Injeta os puxadores na borda direita de cada TH
+                ths.forEach((th, i) => {
+                    if (!cols[i]) return;
+                    th.style.position = 'relative';
+
+                    const antigo = th.querySelector('.resizer-col');
+                    if (antigo) antigo.remove();
+
                     const resizer = document.createElement('div');
                     resizer.classList.add('resizer-col');
                     th.appendChild(resizer);
 
-                    let startX, startWidth;
+                    resizer.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                    });
+
                     resizer.addEventListener('mousedown', (e) => {
-                        startX = e.clientX;
-                        startWidth = parseFloat(window.getComputedStyle(th).width);
+                        e.preventDefault();
+                        e.stopPropagation();
+
+                        // Calcula o fator de zoom real da tabela no momento do clique
+                        const rectTable = table.getBoundingClientRect();
+                        const fatorZoom = (table.offsetWidth > 0 && rectTable.width > 0)
+                            ? (rectTable.width / table.offsetWidth)
+                            : 1;
+
+                        const startX = e.clientX;
+                        const startColWidth = parseFloat(cols[i].style.width) || th.offsetWidth;
+                        const startTableWidth = parseFloat(table.style.width) || table.offsetWidth;
+
                         document.body.classList.add('is-resizing');
                         document.body.style.cursor = 'col-resize';
                         resizer.classList.add('resizing');
 
                         const onMouseMove = (ev) => {
-                            const newWidth = startWidth + (ev.clientX - startX);
-                            if (cols[i]) cols[i].style.width = `${Math.max(20, newWidth)}px`;
+                            // Compensa o zoom no movimento do mouse para acompanhar o cursor 1:1
+                            const delta = (ev.clientX - startX) / fatorZoom;
+                            const newColWidth = Math.max(28, Math.round(startColWidth + delta));
+                            const diffReal = newColWidth - startColWidth;
+                            const newTableWidth = Math.max(300, Math.round(startTableWidth + diffReal));
+
+                            cols[i].style.width = `${newColWidth}px`;
+                            table.style.width = `${newTableWidth}px`;
+                            table.style.minWidth = `${newTableWidth}px`;
                         };
 
                         const onMouseUp = () => {
@@ -14852,60 +14881,9 @@ function ativarRedimensionamentoColunas() {
                         document.addEventListener('mousemove', onMouseMove);
                         document.addEventListener('mouseup', onMouseUp);
                     });
-                }
+                });
             });
         }
-    });
-}
-
-function injetarRowResizers() {
-    if (!layoutDesbloqueado) return;
-    document.querySelectorAll('tbody tr').forEach(tr => {
-        if (tr.dataset.resizerInjected) return;
-        tr.dataset.resizerInjected = "true";
-
-        tr.querySelectorAll('td').forEach(td => {
-            const resizer = document.createElement('div');
-            resizer.classList.add('resizer-row');
-            td.appendChild(resizer);
-
-            let startY, startHeight;
-            resizer.addEventListener('mousedown', (e) => {
-                startY = e.clientY;
-                startHeight = parseFloat(window.getComputedStyle(tr).height);
-                document.body.classList.add('is-resizing');
-                document.body.style.cursor = 'row-resize';
-                resizer.classList.add('resizing');
-
-                const onMouseMove = (ev) => {
-                    const newHeight = startHeight + (ev.clientY - startY);
-                    tr.style.height = `${Math.max(26, newHeight)}px`;
-                    tr.style.querySelectorAll('td').forEach(t => t.style.height = `${Math.max(26, newHeight)}px`);
-                };
-
-                const onMouseUp = () => {
-                    document.body.classList.remove('is-resizing');
-                    document.body.style.cursor = '';
-                    resizer.classList.remove('resizing');
-                    document.removeEventListener('mousemove', onMouseMove);
-                    document.removeEventListener('mouseup', onMouseUp);
-                };
-
-                document.addEventListener('mousemove', onMouseMove);
-                document.addEventListener('mouseup', onMouseUp);
-            });
-        });
-    });
-}
-
-// Observer para re-aplicar o layout mantendo as dimensões personalizadas
-const observerTabelas = new MutationObserver(() => {
-    aplicarLayoutSalvo();
-    if (layoutDesbloqueado) injetarRowResizers();
-});
-document.querySelectorAll('tbody').forEach(tbody => {
-    observerTabelas.observe(tbody, { childList: true });
-});
 
         // ================= INTEGRAÇÃO OUTLOOK MSAL =================
         async function initOutlook() {
