@@ -4762,7 +4762,7 @@
                 <div class="header-left">
                     <div class="header-icon-box"><i class="ph-bold ph-chart-bar"></i></div>
                     <div class="header-title-wrap">
-                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.13.1</span></h2>
+                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.13.2</span></h2>
                         <span class="header-subtitle">Acompanhamento de rotas e entregas em tempo real</span>
                     </div>
                 </div>
@@ -12684,10 +12684,16 @@
 
                     if (rotasParaProcessar.length > 0) {
                         rotasParaProcessar.forEach(rota => {
-                            // 🟢 Identifica se há troca ativa para puxar o perfil/tipo correto do veículo que está rodando
-                            const placaParaConsulta = (rota.troca && rota.troca.trim() !== "") ? rota.troca : rota.placa;
-                            const infoViva = window.placasCache[placaParaConsulta.replace(/[^A-Z0-9]/gi, '')] || { perfil: rota.perfil || "-", tipo: rota.tipo || "-" };
-                            const placaRef = (rota.troca && rota.troca.trim() !== "") ? trimUpper(rota.troca).replace(/[^A-Z0-9]/g, '') : trimUpper(rota.placa).replace(/[^A-Z0-9]/g, '');
+                            // 🛑 BLINDAGEM: Ignora itens vazios ou corrompidos no array do Firebase
+                            if (!rota || (!rota.placa && !rota.troca)) return;
+
+                            const placaOriginalStr = String(rota.placa || "");
+                            const placaTrocaStr = String(rota.troca || "");
+                            const placaParaConsulta = placaTrocaStr.trim() !== "" ? placaTrocaStr : placaOriginalStr;
+                            const placaLimpa = placaParaConsulta.replace(/[^A-Z0-9]/gi, '').toUpperCase();
+
+                            const infoViva = window.placasCache[placaLimpa] || { perfil: rota.perfil || "-", tipo: rota.tipo || "-" };
+                            const placaRef = placaLimpa;
 
                             const transpRotaStr = String(rota.transporte || "").trim();
                             const transpNumArray = transpRotaStr.match(/\d+/g) || [];
