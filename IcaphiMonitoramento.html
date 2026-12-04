@@ -5732,7 +5732,7 @@
                 <div class="header-left">
                     <div class="header-icon-box"><i class="ph-bold ph-chart-bar"></i></div>
                     <div class="header-title-wrap">
-                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.13.6</span></h2>
+                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.13.7</span></h2>
                         <span class="header-subtitle">Acompanhamento de rotas e entregas em tempo real</span>
                     </div>
                 </div>
@@ -14362,17 +14362,31 @@
                             const transpNumArray = transpRotaStr.match(/\d+/g) || [];
 
                             const placaOrigLimpa = String(rota.placa || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+                            const tipoViagemRota = trimUpper(rota.status || "");
+
+                            // Bloqueia fallback na placa original quando for Apoio / Pernoite-Viagem / Seg. Viagem
+                            // ou quando a placa original já tiver rota própria no painel com o mesmo transporte
+                            const isApoioOuSplit = tipoViagemRota.includes('APOIO') || tipoViagemRota.includes('PERNOITE/VIAGEM') || tipoViagemRota.includes('SEG');
+                            const placaOrigComMesmoTransp = (placaOrigLimpa !== placaRef) && rotasParaProcessar.some(outra => {
+                                if (outra === rota || !outra) return false;
+                                const pOutraRef = (outra.troca && outra.troca.trim() !== "")
+                                    ? trimUpper(outra.troca).replace(/[^A-Z0-9]/g, '')
+                                    : trimUpper(outra.placa || "").replace(/[^A-Z0-9]/g, '');
+                                if (pOutraRef !== placaOrigLimpa) return false;
+                                const transpOutra = String(outra.transporte || "").match(/\d+/g) || [];
+                                return transpNumArray.length === 0 || transpOutra.some(t => transpNumArray.includes(t));
+                            });
+                            const permitirFallbackPlacaOrig = (placaOrigLimpa !== placaRef) && !isApoioOuSplit && !placaOrigComMesmoTransp;
+
                             const notasPlaca = notasDoDia.filter(n => {
                                 if (trimUpper(n.status) === 'NÃO EMBARCADA') return false;
                                 const placaNotaLimpa = trimUpper(n.placa).replace(/[^A-Z0-9]/g, '');
                                 const viagemNota = String(n.viagem || "").trim();
                                 const bateTransporte = transpNumArray.length > 0 && viagemNota !== "" && transpNumArray.some(t => viagemNota.includes(t));
 
-                                // Aceita a placa da troca OU a placa original se o transporte da nota for exatamente o desta rota
-                                const matchPlaca = (placaNotaLimpa === placaRef) || (placaNotaLimpa === placaOrigLimpa && bateTransporte);
+                                const matchPlaca = (placaNotaLimpa === placaRef) || (permitirFallbackPlacaOrig && placaNotaLimpa === placaOrigLimpa && bateTransporte);
                                 if (!matchPlaca) return false;
 
-                                const tipoViagemRota = trimUpper(rota.status || "");
                                 const tipoViagemNota = trimUpper(n.tipo_viagem || n.status_viagem || "");
                                 if (tipoViagemRota !== "" && tipoViagemRota !== "SAIDA DIA" && tipoViagemRota !== "PERNOITE") {
                                     if (tipoViagemNota !== "" && tipoViagemNota !== tipoViagemRota) return false;
