@@ -5631,6 +5631,71 @@
         flex-shrink: 0;
     }
 
+    /* ================= FILTRO DE DATA EXPANSÍVEL PARA A ESQUERDA (ENVIAR PIF PAF) ================= */
+    .epf-date-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 6px;
+        border-radius: 10px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-panel);
+        transition: box-shadow 0.25s ease, border-color 0.25s ease;
+        overflow: hidden;
+    }
+
+    .epf-date-group.is-period {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+    }
+
+    .epf-period-drawer {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        max-width: 0;
+        opacity: 0;
+        overflow: hidden;
+        transform: translateX(10px);
+        pointer-events: none;
+        transition: max-width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+                    opacity 0.22s ease,
+                    transform 0.28s ease;
+    }
+
+    .epf-date-group.is-period .epf-period-drawer {
+        max-width: 225px;
+        opacity: 1;
+        transform: translateX(0);
+        pointer-events: auto;
+    }
+
+    .epf-period-lbl {
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        white-space: nowrap;
+    }
+
+    .epf-btn-periodo {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 10px !important;
+        font-size: 11.5px !important;
+        font-weight: 700 !important;
+        white-space: nowrap;
+        transition: all 0.18s ease;
+    }
+
+    .epf-date-group.is-period .epf-btn-periodo {
+        background: rgba(59, 130, 246, 0.16) !important;
+        border-color: var(--accent) !important;
+        color: var(--accent) !important;
+    }
+
     </style>
 </head>
 
@@ -5732,7 +5797,7 @@
                 <div class="header-left">
                     <div class="header-icon-box"><i class="ph-bold ph-chart-bar"></i></div>
                     <div class="header-title-wrap">
-                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.13.7</span></h2>
+                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.13.8</span></h2>
                         <span class="header-subtitle">Acompanhamento de rotas e entregas em tempo real</span>
                     </div>
                 </div>
@@ -7410,8 +7475,17 @@
 
                 <div class="header-right">
                     <div class="header-controls">
-                        <div class="header-date-group" title="Data de Envio">
-                            <input type="date" id="epf-data-envio-filtro">
+                        <div class="header-date-group epf-date-group" id="epf-date-group" title="Filtro por Data de Envio">
+                            <div class="epf-period-drawer" id="epf-period-drawer">
+                                <span class="epf-period-lbl">De</span>
+                                <input type="date" id="epf-data-envio-ini" title="Data Início do Período">
+                                <span class="epf-period-lbl">até</span>
+                            </div>
+                            <input type="date" id="epf-data-envio-filtro" title="Data de Envio">
+                            <button type="button" class="btn btn-secondary epf-btn-periodo" id="btn-epf-toggle-periodo" onclick="window.epfToggleModoPeriodo()" title="Expandir para visualizar por período">
+                                <i class="ph-bold ph-calendar-dots"></i>
+                                <span>Período</span>
+                            </button>
                             <button type="button" class="btn btn-primary" id="btn-epf-buscar">Buscar</button>
                         </div>
                         <button type="button" class="btn btn-primary" onclick="window.epfAbrirModalMontarBase()">
@@ -14363,10 +14437,25 @@
 
                             const placaOrigLimpa = String(rota.placa || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
                             const tipoViagemRota = trimUpper(rota.status || "");
+                            const isParadaRota = tipoViagemRota === 'PARADA';
 
-                            // Bloqueia fallback na placa original quando for Apoio / Pernoite-Viagem / Seg. Viagem
-                            // ou quando a placa original já tiver rota própria no painel com o mesmo transporte
-                            const isApoioOuSplit = tipoViagemRota.includes('APOIO') || tipoViagemRota.includes('PERNOITE/VIAGEM') || tipoViagemRota.includes('SEG');
+                            // Mapeia os transportes já assumidos por OUTRAS linhas desta mesma placa ativa no painel
+                            const transpsDeOutrasRotasDaPlaca = [];
+                            rotasParaProcessar.forEach(outra => {
+                                if (outra === rota || !outra) return;
+                                const pOutraRef = (outra.troca && outra.troca.trim() !== "")
+                                    ? trimUpper(outra.troca).replace(/[^A-Z0-9]/g, '')
+                                    : trimUpper(outra.placa || "").replace(/[^A-Z0-9]/g, '');
+                                if (pOutraRef !== placaRef) return;
+                                const numsOutra = String(outra.transporte || "").match(/\d+/g) || [];
+                                numsOutra.forEach(t => {
+                                    if (!transpsDeOutrasRotasDaPlaca.includes(t)) transpsDeOutrasRotasDaPlaca.push(t);
+                                });
+                            });
+
+                            // Bloqueia fallback na placa original para Apoio / Pernoite-Viagem / Seg. Viagem / Parada
+                            // ou quando a placa original já possui rota própria no painel com o mesmo transporte
+                            const isApoioOuSplit = tipoViagemRota.includes('APOIO') || tipoViagemRota.includes('PERNOITE/VIAGEM') || tipoViagemRota.includes('SEG') || isParadaRota;
                             const placaOrigComMesmoTransp = (placaOrigLimpa !== placaRef) && rotasParaProcessar.some(outra => {
                                 if (outra === rota || !outra) return false;
                                 const pOutraRef = (outra.troca && outra.troca.trim() !== "")
@@ -14380,6 +14469,10 @@
 
                             const notasPlaca = notasDoDia.filter(n => {
                                 if (trimUpper(n.status) === 'NÃO EMBARCADA') return false;
+
+                                // Trava 1: Linha PARADA sem transporte preenchido NUNCA puxa notas
+                                if (isParadaRota && transpNumArray.length === 0) return false;
+
                                 const placaNotaLimpa = trimUpper(n.placa).replace(/[^A-Z0-9]/g, '');
                                 const viagemNota = String(n.viagem || "").trim();
                                 const bateTransporte = transpNumArray.length > 0 && viagemNota !== "" && transpNumArray.some(t => viagemNota.includes(t));
@@ -14392,9 +14485,17 @@
                                     if (tipoViagemNota !== "" && tipoViagemNota !== tipoViagemRota) return false;
                                 }
 
-                                if (transpNumArray.length > 0 && viagemNota !== "") {
-                                    return bateTransporte;
+                                if (transpNumArray.length > 0) {
+                                    if (viagemNota !== "") return bateTransporte;
+                                    if (isParadaRota) return false;
+                                    return true;
                                 }
+
+                                // Trava 2: Linha sem transporte NUNCA clona notas cujo transporte pertence a outra rota da mesma placa
+                                if (viagemNota !== "" && transpsDeOutrasRotasDaPlaca.some(t => viagemNota.includes(t))) {
+                                    return false;
+                                }
+
                                 return true;
                             });
 
@@ -15555,7 +15656,8 @@
                 const placaFinal = r.troca ? String(r.troca || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, '') : placaNormal;
                 const statusRota = String(r.status || "").trim().toUpperCase();
 
-                const isPermitido = statusRota === 'SAIDA DIA' || statusRota === 'SAÍDA DIA' || statusRota === 'PARADA';
+                // Libera estritamente SAIDA DIA (bloqueia PARADA, PERNOITE, APOIO, SEG. VIAGEM e SINISTRADO)
+                const isPermitido = statusRota === 'SAIDA DIA' || statusRota === 'SAÍDA DIA';
 
                 const transpsValidos = extrairTransportesNormalizados(r.transporte);
                 transpsValidos.forEach(t => {
@@ -15745,7 +15847,7 @@
                         `🔹 Novas notas inseridas: ${qtdAdicionada}\n` +
                         `🔹 Notas já existentes complementadas: ${qtdAtualizada}\n` +
                         `⚪ Linhas ignoradas (transporte fora do painel de ${dBR}): ${qtdIgnoradaSemPainel}\n` +
-                        `⚪ Linhas ignoradas (Pernoite / Apoio / Seg. Viagem / Sinistrado): ${qtdIgnoradaStatus}\n\n` +
+                        `⚪ Linhas ignoradas (Parada / Pernoite / Apoio / Seg. Viagem / Sinistrado): ${qtdIgnoradaStatus}\n\n` +
                         `⚠️ Lembre-se de clicar em "Salvar Base Notas" no rodapé para gravar no sistema.`
                     );
                 } catch (err) {
@@ -28871,6 +28973,11 @@
             let cacheRotasViagem = [];
             let cacheNotasViagem = [];
 
+            // Estado do filtro de visualização (Data Única vs Período)
+            let modoPeriodoAtivo = false;
+            let periodoConsultadoAtual = { ini: "", fim: "" };
+            let contextoEdicaoLinha = null;
+
             // Helpers internos isolados
             const hojeISO = () => {
                 const d = new Date();
@@ -28894,11 +29001,20 @@
                 return `${ano}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
             };
 
+            const garantirISO = (val) => {
+                if (!val) return "";
+                const s = String(val).trim();
+                if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.substring(0, 10);
+                return brParaISO(s);
+            };
+
             const limparPlaca = (p) => String(p || "").toUpperCase().replace(/[^A-Z0-9]/g, '');
+
             const formatarMoeda = (v) => {
                 const num = parseFloat(String(v || 0).replace(',', '.'));
                 return isNaN(num) ? "R$ 0,00" : num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
             };
+
             const escHtml = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
             const normalizarValorNum = (val) => {
@@ -28907,36 +29023,140 @@
                 return isNaN(n) ? 0 : Number(n.toFixed(2));
             };
 
-            // 1. CARREGAMENTO EM TEMPO REAL POR DATA DE ENVIO
+            const limparMetadadosItem = (item) => {
+                const copia = { ...item };
+                delete copia._docId;
+                delete copia._origIdx;
+                return copia;
+            };
+
+            // ================= 1. CARREGAMENTO (DATA ÚNICA E PERÍODO) =================
+            window.epfToggleModoPeriodo = () => {
+                const group = document.getElementById('epf-date-group');
+                const inpIni = document.getElementById('epf-data-envio-ini');
+                const inpFim = document.getElementById('epf-data-envio-filtro');
+                if (!group) return;
+
+                modoPeriodoAtivo = !modoPeriodoAtivo;
+                group.classList.toggle('is-period', modoPeriodoAtivo);
+
+                if (modoPeriodoAtivo) {
+                    const dataRef = inpFim?.value || hojeISO();
+                    if (inpIni && !inpIni.value) inpIni.value = dataRef;
+                    if (inpFim && !inpFim.value) inpFim.value = dataRef;
+                    if (inpIni?.value && inpFim?.value) {
+                        carregarEnvioPifPafPeriodo(inpIni.value, inpFim.value);
+                    }
+                } else {
+                    if (inpFim?.value) carregarEnvioPifPaf(inpFim.value);
+                }
+            };
+
+            function executarBuscaAtualTela() {
+                const inpIni = document.getElementById('epf-data-envio-ini');
+                const inpFim = document.getElementById('epf-data-envio-filtro');
+                if (modoPeriodoAtivo) {
+                    if (!inpIni?.value || !inpFim?.value) return alert("Selecione a Data Início e a Data Fim do período.");
+                    if (inpIni.value > inpFim.value) return alert("A Data Início não pode ser maior que a Data Fim.");
+                    carregarEnvioPifPafPeriodo(inpIni.value, inpFim.value);
+                } else if (inpFim?.value) {
+                    carregarEnvioPifPaf(inpFim.value);
+                }
+            }
+
             function carregarEnvioPifPaf(dataEnvioIso) {
                 if (!dataEnvioIso) return;
-                if (unsubEnvioAtivo) unsubEnvioAtivo();
+                if (unsubEnvioAtivo) { unsubEnvioAtivo(); unsubEnvioAtivo = null; }
 
                 showLoader();
                 unsubEnvioAtivo = onSnapshot(doc(db, COLECAO_PIFPAF, dataEnvioIso), (snap) => {
-                    if (snap.exists()) {
-                        const d = snap.data();
-                        dadosEnvioAtual = {
-                            ajudante_fiorino: Array.isArray(d.ajudante_fiorino) ? d.ajudante_fiorino : [],
-                            ajudante_cd: Array.isArray(d.ajudante_cd) ? d.ajudante_cd : [],
-                            pernoites: Array.isArray(d.pernoites) ? d.pernoites : [],
-                            complementos_rota: Array.isArray(d.complementos_rota) ? d.complementos_rota : []
-                        };
-                    } else {
-                        dadosEnvioAtual = {
-                            ajudante_fiorino: [],
-                            ajudante_cd: [],
-                            pernoites: [],
-                            complementos_rota: []
-                        };
+                    try {
+                        if (snap.exists()) {
+                            const d = snap.data();
+                            const mapear = (arr) => (Array.isArray(arr) ? arr : []).map((it, i) => ({
+                                ...it,
+                                dataEnvio: it.dataEnvio || dataEnvioIso,
+                                _docId: dataEnvioIso,
+                                _origIdx: i
+                            }));
+                            dadosEnvioAtual = {
+                                ajudante_fiorino: mapear(d.ajudante_fiorino),
+                                ajudante_cd: mapear(d.ajudante_cd),
+                                pernoites: mapear(d.pernoites),
+                                complementos_rota: mapear(d.complementos_rota)
+                            };
+                        } else {
+                            dadosEnvioAtual = {
+                                ajudante_fiorino: [],
+                                ajudante_cd: [],
+                                pernoites: [],
+                                complementos_rota: []
+                            };
+                        }
+                        atualizarContadoresAbas();
+                        renderizarTabelaEnviarPifPaf();
+                    } catch (e) {
+                        console.error("Erro ao processar dados Enviar Pif Paf:", e);
+                    } finally {
+                        hideLoader();
                     }
-                    atualizarContadoresAbas();
-                    renderizarTabelaEnviarPifPaf();
-                    hideLoader();
                 }, (err) => {
                     console.error("Erro ao carregar Enviar Pif Paf:", err);
                     hideLoader();
                 });
+            }
+
+            async function carregarEnvioPifPafPeriodo(dataIni, dataFim) {
+                if (!dataIni || !dataFim) return;
+                if (unsubEnvioAtivo) { unsubEnvioAtivo(); unsubEnvioAtivo = null; }
+
+                periodoConsultadoAtual = { ini: dataIni, fim: dataFim };
+                showLoader();
+
+                try {
+                    const snapTodos = await getDocs(collection(db, COLECAO_PIFPAF));
+                    const consolidado = {
+                        ajudante_fiorino: [],
+                        ajudante_cd: [],
+                        pernoites: [],
+                        complementos_rota: []
+                    };
+                    const chaves = ['ajudante_fiorino', 'ajudante_cd', 'pernoites', 'complementos_rota'];
+
+                    snapTodos.forEach(docSnap => {
+                        const idDoc = docSnap.id;
+                        if (idDoc < dataIni || idDoc > dataFim) return;
+                        const d = docSnap.data() || {};
+                        chaves.forEach(k => {
+                            (Array.isArray(d[k]) ? d[k] : []).forEach((it, origIdx) => {
+                                consolidado[k].push({
+                                    ...it,
+                                    dataEnvio: it.dataEnvio || idDoc,
+                                    _docId: idDoc,
+                                    _origIdx: origIdx
+                                });
+                            });
+                        });
+                    });
+
+                    chaves.forEach(k => {
+                        consolidado[k].sort((a, b) => {
+                            const ea = garantirISO(a.dataEnvio) || a._docId || '';
+                            const eb = garantirISO(b.dataEnvio) || b._docId || '';
+                            if (ea !== eb) return ea.localeCompare(eb);
+                            return (garantirISO(a.data) || '').localeCompare(garantirISO(b.data) || '');
+                        });
+                    });
+
+                    dadosEnvioAtual = consolidado;
+                    atualizarContadoresAbas();
+                    renderizarTabelaEnviarPifPaf();
+                } catch (err) {
+                    console.error("Erro ao carregar período Enviar Pif Paf:", err);
+                    alert("Erro ao consultar período: " + err.message);
+                } finally {
+                    hideLoader();
+                }
             }
 
             function atualizarContadoresAbas() {
@@ -28955,17 +29175,7 @@
                 renderizarTabelaEnviarPifPaf();
             };
 
-            // 2. RENDERIZAÇÃO DA TABELA PRINCIPAL CONFORME A ABA SELECIONADA
-            const garantirISO = (val) => {
-                if (!val) return "";
-                const s = String(val).trim();
-                if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.substring(0, 10);
-                return brParaISO(s);
-            };
-
-            let contextoEdicaoLinha = null;
-
-            // 2. RENDERIZAÇÃO DA TABELA PRINCIPAL (COM BOTÃO EDITAR + X EM TODAS AS LINHAS)
+            // ================= 2. RENDERIZAÇÃO DA TABELA E EDIÇÃO =================
             function renderizarTabelaEnviarPifPaf() {
                 const thead = document.querySelector('#tabela-enviar-pifpaf thead');
                 const tbody = document.querySelector('#tabela-enviar-pifpaf tbody');
@@ -29000,7 +29210,7 @@
                     if (resumoEl) resumoEl.textContent = `${lista.length} lançamento(s) • Total: ${formatarMoeda(soma)}`;
 
                     if (lista.length === 0) {
-                        tbody.innerHTML = `<tr><td colspan="7" align="center" style="padding: 28px; color: var(--text-muted);">Nenhum lançamento nesta aba para a data de envio selecionada.</td></tr>`;
+                        tbody.innerHTML = `<tr><td colspan="7" align="center" style="padding: 28px; color: var(--text-muted);">Nenhum lançamento nesta aba para a data/período selecionado.</td></tr>`;
                         return;
                     }
 
@@ -29038,7 +29248,7 @@
                     if (resumoEl) resumoEl.textContent = `${lista.length} pernoite(s) registrado(s)`;
 
                     if (lista.length === 0) {
-                        tbody.innerHTML = `<tr><td colspan="11" align="center" style="padding: 28px; color: var(--text-muted);">Nenhum pernoite lançado para a data de envio selecionada.</td></tr>`;
+                        tbody.innerHTML = `<tr><td colspan="11" align="center" style="padding: 28px; color: var(--text-muted);">Nenhum pernoite lançado para a data/período selecionado.</td></tr>`;
                         return;
                     }
 
@@ -29081,7 +29291,7 @@
                     if (resumoEl) resumoEl.textContent = `${lista.length} complemento(s) • Total: ${formatarMoeda(soma)}`;
 
                     if (lista.length === 0) {
-                        tbody.innerHTML = `<tr><td colspan="11" align="center" style="padding: 28px; color: var(--text-muted);">Nenhum complemento de rota lançado para a data de envio selecionada.</td></tr>`;
+                        tbody.innerHTML = `<tr><td colspan="11" align="center" style="padding: 28px; color: var(--text-muted);">Nenhum complemento de rota lançado para a data/período selecionado.</td></tr>`;
                         return;
                     }
 
@@ -29103,13 +29313,12 @@
                 }
             }
 
-            // POP-UP DE EDIÇÃO DE LINHA
             window.epfAbrirModalEditarLinha = (aba, idx) => {
                 const item = dadosEnvioAtual[aba]?.[idx];
                 if (!item) return;
 
-                const dataDocAtual = document.getElementById('epf-data-envio-filtro')?.value || garantirISO(item.dataEnvio);
-                contextoEdicaoLinha = { aba, idx, dataDocAtual };
+                const dataDocAtual = item._docId || document.getElementById('epf-data-envio-filtro')?.value || garantirISO(item.dataEnvio);
+                contextoEdicaoLinha = { aba, idx, origIdx: item._origIdx ?? idx, dataDocAtual };
 
                 const tituloEl = document.getElementById('epf-edit-titulo');
                 const bodyEl = document.getElementById('epf-edit-form-body');
@@ -29176,14 +29385,15 @@
 
             window.epfSalvarEdicaoLinha = async () => {
                 if (!contextoEdicaoLinha) return;
-                const { aba, idx, dataDocAtual } = contextoEdicaoLinha;
-                if (!dadosEnvioAtual[aba] || !dadosEnvioAtual[aba][idx]) return;
+                const { aba, idx, origIdx, dataDocAtual } = contextoEdicaoLinha;
+                const itemTela = dadosEnvioAtual[aba]?.[idx];
+                if (!itemTela) return;
 
                 const val = (id) => (document.getElementById(id)?.value || '').trim();
                 const novaDataEnvio = val('epf-ed-dataEnvio') || dataDocAtual;
                 if (!novaDataEnvio) return alert("Informe a Data de Envio.");
 
-                let atualizado = { ...dadosEnvioAtual[aba][idx] };
+                let atualizado = limparMetadadosItem(itemTela);
 
                 if (aba === 'ajudante_fiorino' || aba === 'ajudante_cd') {
                     atualizado = {
@@ -29227,13 +29437,24 @@
 
                 showLoader();
                 try {
+                    const origRef = doc(db, COLECAO_PIFPAF, dataDocAtual);
+                    const snapOrig = await getDoc(origRef);
+                    const docOrig = snapOrig.exists() ? snapOrig.data() : {};
+                    const baseOrig = {
+                        ajudante_fiorino: [...(docOrig.ajudante_fiorino || [])],
+                        ajudante_cd: [...(docOrig.ajudante_cd || [])],
+                        pernoites: [...(docOrig.pernoites || [])],
+                        complementos_rota: [...(docOrig.complementos_rota || [])]
+                    };
+
+                    const idxReal = (origIdx !== undefined && baseOrig[aba][origIdx]) ? origIdx : idx;
+
                     if (novaDataEnvio === dataDocAtual) {
-                        dadosEnvioAtual[aba][idx] = atualizado;
-                        await setDoc(doc(db, COLECAO_PIFPAF, dataDocAtual), dadosEnvioAtual);
+                        baseOrig[aba][idxReal] = atualizado;
+                        await setDoc(origRef, baseOrig);
                     } else {
-                        // Move o registro para a nova Data de Envio no Firebase
-                        dadosEnvioAtual[aba].splice(idx, 1);
-                        await setDoc(doc(db, COLECAO_PIFPAF, dataDocAtual), dadosEnvioAtual);
+                        baseOrig[aba].splice(idxReal, 1);
+                        await setDoc(origRef, baseOrig);
 
                         const destRef = doc(db, COLECAO_PIFPAF, novaDataEnvio);
                         const snapDest = await getDoc(destRef);
@@ -29250,6 +29471,7 @@
 
                     document.getElementById('modal-editar-linha-pifpaf').classList.remove('active');
                     contextoEdicaoLinha = null;
+                    if (modoPeriodoAtivo) await carregarEnvioPifPafPeriodo(periodoConsultadoAtual.ini, periodoConsultadoAtual.fim);
                 } catch (err) {
                     console.error("Erro ao salvar edição da linha:", err);
                     alert("Erro ao salvar alterações: " + err.message);
@@ -29259,13 +29481,25 @@
             };
 
             window.epfEditarCampoInline = async (aba, idx, campo, novoValor) => {
-                const dataEnvio = document.getElementById('epf-data-envio-filtro')?.value;
-                if (!dataEnvio || !dadosEnvioAtual[aba] || !dadosEnvioAtual[aba][idx]) return;
+                const item = dadosEnvioAtual[aba]?.[idx];
+                if (!item) return;
                 const valLimpo = String(novoValor || "").trim();
-                if (dadosEnvioAtual[aba][idx][campo] === valLimpo) return;
-                dadosEnvioAtual[aba][idx][campo] = valLimpo;
+                if (item[campo] === valLimpo) return;
+
+                const docId = item._docId || document.getElementById('epf-data-envio-filtro')?.value;
+                const origIdx = item._origIdx ?? idx;
+                if (!docId) return;
+
                 try {
-                    await setDoc(doc(db, COLECAO_PIFPAF, dataEnvio), dadosEnvioAtual);
+                    const docRef = doc(db, COLECAO_PIFPAF, docId);
+                    const snap = await getDoc(docRef);
+                    if (!snap.exists()) return;
+                    const d = snap.data();
+                    const arr = [...(d[aba] || [])];
+                    if (!arr[origIdx]) return;
+                    arr[origIdx] = { ...arr[origIdx], [campo]: valLimpo };
+                    await setDoc(docRef, { ...d, [aba]: arr });
+                    item[campo] = valLimpo;
                 } catch (e) {
                     console.error("Erro ao salvar edição inline Pif Paf:", e);
                 }
@@ -29273,18 +29507,33 @@
 
             window.epfRemoverItem = async (aba, idx) => {
                 if (!confirm("Remover esta linha da base de envio?")) return;
-                const dataEnvio = document.getElementById('epf-data-envio-filtro')?.value;
-                if (!dataEnvio || !dadosEnvioAtual[aba]) return;
-                dadosEnvioAtual[aba].splice(idx, 1);
+                const item = dadosEnvioAtual[aba]?.[idx];
+                if (!item) return;
+
+                const docId = item._docId || document.getElementById('epf-data-envio-filtro')?.value;
+                const origIdx = item._origIdx ?? idx;
+                if (!docId) return;
+
+                showLoader();
                 try {
-                    await setDoc(doc(db, COLECAO_PIFPAF, dataEnvio), dadosEnvioAtual);
+                    const docRef = doc(db, COLECAO_PIFPAF, docId);
+                    const snap = await getDoc(docRef);
+                    if (snap.exists()) {
+                        const d = snap.data();
+                        const arr = [...(d[aba] || [])];
+                        arr.splice(origIdx, 1);
+                        await setDoc(docRef, { ...d, [aba]: arr });
+                    }
+                    if (modoPeriodoAtivo) await carregarEnvioPifPafPeriodo(periodoConsultadoAtual.ini, periodoConsultadoAtual.fim);
                 } catch (e) {
                     console.error("Erro ao remover item Pif Paf:", e);
                     alert("Erro ao remover linha: " + e.message);
+                } finally {
+                    hideLoader();
                 }
             };
 
-            // 3. MODAL 1: MONTAR BASE COMPLEMENTOS (AJUDANTES + PERNOITES)
+            // ================= 3. MODAL 1: MONTAR BASE COMPLEMENTOS (AJUDANTES + PERNOITES) =================
             window.epfAbrirModalMontarBase = () => {
                 bufferFiorino = [];
                 bufferCD = [];
@@ -29317,7 +29566,6 @@
                 document.getElementById('epf-preview-ajudantes').innerHTML = "";
             };
 
-            // Parser duplo: aceita texto tabulado (Excel) OU vertical/empilhado (E-mail/PDF/WhatsApp)
             function parsearTextoOrdemCarregamento(textoBruto) {
                 const linhas = textoBruto.replace(/\r/g, '').split('\n');
                 let dataEncontradaBR = "";
@@ -29327,13 +29575,11 @@
                 const itens = [];
                 const regexPlaca = /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/;
 
-                // MODO A: Tabulado (copiado direto do Excel/Sheets com \t)
                 const temTabs = linhas.some(l => l.split('\t').length >= 7);
                 if (temTabs) {
                     linhas.forEach(linha => {
                         const cols = linha.split('\t').map(c => c.trim());
                         if (cols.length < 7) return;
-                        // Verifica se col[0] é número de ordem ou se col[0] já é placa
                         let offset = /^\d+$/.test(cols[0]) ? 1 : 0;
                         const placaOrig = limparPlaca(cols[offset]);
                         if (!regexPlaca.test(placaOrig)) return;
@@ -29357,8 +29603,6 @@
                     return { dataBR: dataEncontradaBR, itens };
                 }
 
-                // MODO B: Empilhado (1 célula por linha, como copiado de e-mail/PDF)
-                // Encontra o início dos dados (após "ORDEM DE CARREGAMENTO" ou na 1ª linha numérica seguida de placa)
                 let startIdx = 0;
                 for (let i = 0; i < linhas.length; i++) {
                     if (linhas[i].trim().toUpperCase() === "ORDEM DE CARREGAMENTO") {
@@ -29367,13 +29611,11 @@
                     }
                 }
 
-                // Agrupa blocos iniciados por índice numérico puro (1, 2, 3...)
                 const blocos = [];
                 let blocoAtual = null;
 
                 for (let i = startIdx; i < linhas.length; i++) {
                     const txt = linhas[i].trim();
-                    // Detecta início de novo registro: linha com número inteiro de 1 a 99, seguida por placa ou vazio
                     if (/^\d{1,2}$/.test(txt)) {
                         const proxNaoVazio = (() => {
                             for (let k = i + 1; k < Math.min(i + 4, linhas.length); k++) {
@@ -29381,7 +29623,6 @@
                             }
                             return "";
                         })();
-                        // Confirma se é início de linha da ordem (evita confundir com QUANT ENTREGAS)
                         const ehPlacaLogoAbaixo = regexPlaca.test(limparPlaca(proxNaoVazio));
                         const ehLinhaVaziaAbaixo = (linhas[i + 1] !== undefined && linhas[i + 1].trim() === "" && linhas[i + 2] !== undefined && linhas[i + 2].trim() === "");
 
@@ -29395,8 +29636,6 @@
                 }
                 if (blocoAtual) blocos.push(blocoAtual);
 
-                const perfisConhecidos = ["FIORINO", "FIOIRNO", "VAN", "LEVE 3/4", "LEVE 3/4 ESPECIAL", "TOCO", "TRUCK", "VUC", "HR", "CARRETA", "3/4"];
-
                 blocos.forEach(bloco => {
                     const campos = bloco.slice(1).filter(c => c !== "");
                     if (campos.length < 4) return;
@@ -29404,7 +29643,6 @@
                     const placaOrig = limparPlaca(campos[0]);
                     if (!regexPlaca.test(placaOrig)) return;
 
-                    // Verifica se campos[1] é placa de troca
                     let idx = 1;
                     let troca = "";
                     if (campos[idx] && regexPlaca.test(limparPlaca(campos[idx]))) {
@@ -29412,14 +29650,10 @@
                         idx++;
                     }
 
-                    // Perfil
                     const perfil = String(campos[idx] || "").trim().toUpperCase();
                     idx++;
+                    idx++; // Pula motorista
 
-                    // Pula motorista (campos[idx])
-                    idx++;
-
-                    // Próximos campos até achar a O.C. (contém número + hífen ou REENTOTRJ)
                     let idxOC = -1;
                     for (let k = idx; k < campos.length; k++) {
                         if (/\d{3,}-|REENT/i.test(campos[k])) {
@@ -29431,14 +29665,12 @@
                     let regiao = "";
                     let oc = "";
                     if (idxOC !== -1) {
-                        // O campo imediatamente anterior à O.C. é sempre "Cidades" (o anterior a ele, se houver, é Bairro)
                         regiao = String(campos[idxOC - 1] || "").trim().toUpperCase();
                         oc = campos[idxOC];
                     } else {
                         regiao = String(campos[idx] || "").trim().toUpperCase();
                     }
 
-                    // Procura marcador PERNOITE ou APOIO no restante do bloco
                     let tagKm = "";
                     const resto = idxOC !== -1 ? campos.slice(idxOC + 1) : campos.slice(idx);
                     if (resto.some(c => c.toUpperCase() === "PERNOITE")) tagKm = "PERNOITE";
@@ -29448,7 +29680,7 @@
                         placaOriginal: placaOrig,
                         troca,
                         placaEfetiva: troca || placaOrig,
-                        perfil: perfisConhecidos.some(p => perfil.includes(p)) ? perfil : perfil,
+                        perfil,
                         regiao,
                         oc,
                         tagKm
@@ -29473,7 +29705,6 @@
                     const dataOperacaoISO = brParaISO(dataBR) || hojeISO();
                     const dataOperacaoBR = isoParaBR(dataOperacaoISO);
 
-                    // Busca o painel_diario da data para preencher o Transporte automaticamente
                     let rotasPainelDia = [];
                     try {
                         const snapPainel = await getDoc(doc(db, "painel_diario", dataOperacaoISO));
@@ -29491,7 +29722,6 @@
                     let qtdSemTransporte = 0;
 
                     itens.forEach(item => {
-                        // Tenta casar no painel_diario por (placa/troca + OC) e depois por placa/troca
                         const ocsItem = extrairOCs(item.oc);
                         let rotaMatch = rotasPainelDia.find(r => {
                             const rP = limparPlaca(r.placa);
@@ -29513,7 +29743,6 @@
                         const transporteEncontrado = rotaMatch && rotaMatch.transporte ? String(rotaMatch.transporte).trim() : "";
                         if (!transporteEncontrado) qtdSemTransporte++;
 
-                        // Regra: FIORINO (incluindo typo FIOIRNO) => Ajudante de Fiorino (R$ 50) | Demais => Saindo do CD (R$ 100)
                         const isFiorino = /FIO[IR]{2}NO/i.test(item.perfil) || item.perfil.includes("FIORINO");
 
                         const registro = {
@@ -29602,7 +29831,6 @@
                 if (grupo === 'CD' && bufferCD[idx]) bufferCD[idx].transporte = v;
             };
 
-            // Leitor da planilha de PERNOITES (lê automaticamente a ÚLTIMA ABA)
             document.getElementById('epf-file-pernoite')?.addEventListener('change', (e) => {
                 const file = e.target.files[0];
                 if (!file) return;
@@ -29658,7 +29886,6 @@
                             const dataRaw = String(r[cData] || "").trim();
                             const transpRaw = String(r[cTransp] || "").trim();
 
-                            // Ignora linhas vazias e o rodapé solto ("PLACA / ROTA")
                             if (!placa || placa === "PLACA" || (!dataRaw && !transpRaw)) continue;
 
                             let dataIso = brParaISO(dataRaw);
@@ -29722,7 +29949,6 @@
                 reader.readAsArrayBuffer(file);
             });
 
-            // GRAVAR BASE (Ajudantes Fiorino + Saindo do CD + Pernoites)
             window.epfGravarBase = async () => {
                 const dataEnvio = document.getElementById('epf-base-data-envio')?.value;
                 if (!dataEnvio) return alert("Selecione a Data de Envio no rodapé do pop-up.");
@@ -29755,6 +29981,8 @@
 
                     await setDoc(docRef, baseAtualizada);
 
+                    modoPeriodoAtivo = false;
+                    document.getElementById('epf-date-group')?.classList.remove('is-period');
                     const filtroMain = document.getElementById('epf-data-envio-filtro');
                     if (filtroMain) filtroMain.value = dataEnvio;
                     carregarEnvioPifPaf(dataEnvio);
@@ -29774,7 +30002,7 @@
                 }
             };
 
-            // 4. MODAL 2: IMPORTAR COMPLEMENTOS (DESCARGA / PEDÁGIO / SEGUNDO AJUDANTE / BALSA)
+            // ================= 4. MODAL 2: IMPORTAR COMPLEMENTOS =================
             window.epfAbrirModalImportarComplemento = () => {
                 const dataHoje = hojeISO();
                 const inpDataViagem = document.getElementById('epf-comp-data-viagem');
@@ -29962,6 +30190,8 @@
 
                     await setDoc(docRef, baseAtualizada);
 
+                    modoPeriodoAtivo = false;
+                    document.getElementById('epf-date-group')?.classList.remove('is-period');
                     const filtroMain = document.getElementById('epf-data-envio-filtro');
                     if (filtroMain) filtroMain.value = dataEnvio;
                     window.epfTrocarAba('complementos_rota');
@@ -29977,7 +30207,7 @@
                 }
             };
 
-            // 5. EXPORTAR EXCEL FORMATADO E PROFISSIONAL (EXCELJS: CORES, DATAS REAIS E MOEDA R$)
+            // ================= 5. EXPORTAR EXCEL EXECUTIVO (LOGO ICAPHI + KPIS NO TOPO + SEM GRIDLINES) =================
             async function garantirExcelJS() {
                 if (window.ExcelJS) return window.ExcelJS;
                 await new Promise((resolve, reject) => {
@@ -30007,114 +30237,245 @@
                 return new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
             }
 
-            function montarAbaFormatada(wb, nomeAba, colunas, linhas, corCabecalhoHex, colSomaIndice = null) {
+            function montarAbaFormatada(wb, nomeAba, opcoesAba) {
+                const {
+                    tituloRelatorio,
+                    subtituloPeriodo,
+                    colunas,
+                    linhas,
+                    corCabecalhoHex,
+                    corFundoKpiHex = 'FFF8FAFC',
+                    corValorKpiHex = 'FF065F46',
+                    kpi2Label = 'VALOR TOTAL',
+                    kpi2Tipo = 'currency',
+                    kpi2ColIndice = null,
+                    colContagemIndice = 1,
+                    logoImageId = null
+                } = opcoesAba;
+
+                const numCols = colunas.length;
                 const ws = wb.addWorksheet(nomeAba, {
-                    views: [{ state: 'frozen', ySplit: 1 }]
+                    views: [{ state: 'frozen', ySplit: 6, showGridLines: false }],
+                    pageSetup: {
+                        paperSize: 9,
+                        orientation: 'landscape',
+                        fitToPage: true,
+                        fitToWidth: 1,
+                        fitToHeight: 0,
+                        margins: { left: 0.35, right: 0.35, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 }
+                    }
                 });
 
-                ws.columns = colunas.map(c => ({ header: c.header, key: c.key, width: c.width || 16 }));
+                colunas.forEach((c, idx) => {
+                    ws.getColumn(idx + 1).width = c.width || 16;
+                });
 
-                const headerRow = ws.getRow(1);
-                headerRow.height = 26;
-                headerRow.eachCell((cell) => {
+                // Barra superior de cor
+                ws.getRow(1).height = 7;
+                ws.mergeCells(1, 1, 1, numCols);
+                ws.getCell(1, 1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: corCabecalhoHex } };
+
+                ws.getRow(2).height = 20;
+                ws.getRow(3).height = 22;
+                ws.getRow(4).height = 19;
+                ws.getRow(5).height = 10;
+
+                for (let r = 2; r <= 4; r++) {
+                    for (let c = 1; c <= numCols; c++) {
+                        const cell = ws.getCell(r, c);
+                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
+                        if (r === 4) {
+                            cell.border = { bottom: { style: 'medium', color: { argb: corCabecalhoHex } } };
+                        }
+                    }
+                }
+
+                // Logo Icaphi (Colunas A..B)
+                ws.mergeCells(2, 1, 4, 2);
+                if (logoImageId !== null) {
+                    ws.addImage(logoImageId, {
+                        tl: { col: 0.12, row: 1.18 },
+                        ext: { width: 158, height: 52 }
+                    });
+                } else {
+                    const cellLogoTxt = ws.getCell(2, 1);
+                    cellLogoTxt.value = 'ICAPHI\nTRANSPORTES';
+                    cellLogoTxt.font = { name: 'Calibri', size: 13, bold: true, color: { argb: 'FFB91C1C' } };
+                    cellLogoTxt.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+                }
+
+                const kpi1StartCol = numCols >= 10 ? numCols - 3 : numCols - 1;
+                const kpi1EndCol = numCols >= 10 ? numCols - 2 : numCols - 1;
+                const kpi2StartCol = numCols >= 10 ? numCols - 1 : numCols;
+                const kpi2EndCol = numCols;
+                const tituloEndCol = kpi1StartCol - 1;
+
+                ws.mergeCells(2, 3, 3, tituloEndCol);
+                const cellTitulo = ws.getCell(2, 3);
+                cellTitulo.value = tituloRelatorio;
+                cellTitulo.font = { name: 'Calibri', size: 15, bold: true, color: { argb: 'FF0F172A' } };
+                cellTitulo.alignment = { vertical: 'bottom', horizontal: 'left', indent: 1 };
+
+                ws.mergeCells(4, 3, 4, tituloEndCol);
+                const cellSub = ws.getCell(4, 3);
+                cellSub.value = subtituloPeriodo;
+                cellSub.font = { name: 'Calibri', size: 9.5, italic: true, color: { argb: 'FF64748B' } };
+                cellSub.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+
+                const linhaDadosInicio = 7;
+                const linhaDadosFim = 6 + linhas.length;
+                const letraContagem = ws.getColumn(colContagemIndice).letter;
+                const qtdTotal = linhas.length;
+
+                let somaKpi2 = 0;
+                if (kpi2ColIndice !== null) {
+                    const keySoma = colunas[kpi2ColIndice - 1]?.key;
+                    somaKpi2 = linhas.reduce((acc, rowObj) => {
+                        const v = Number(rowObj[keySoma]);
+                        return acc + (isNaN(v) ? 0 : v);
+                    }, 0);
+                }
+
+                const estilizarCartaoKpi = (cIni, cFim, label, valorObj, numFmt, bgHex, txtHex) => {
+                    ws.mergeCells(2, cIni, 2, cFim);
+                    ws.mergeCells(3, cIni, 4, cFim);
+
+                    const cellLbl = ws.getCell(2, cIni);
+                    cellLbl.value = label;
+                    cellLbl.font = { name: 'Calibri', size: 8.5, bold: true, color: { argb: 'FF64748B' } };
+                    cellLbl.alignment = { vertical: 'bottom', horizontal: 'center' };
+
+                    const cellVal = ws.getCell(3, cIni);
+                    cellVal.value = valorObj;
+                    cellVal.numFmt = numFmt;
+                    cellVal.font = { name: 'Calibri', size: 14, bold: true, color: { argb: txtHex } };
+                    cellVal.alignment = { vertical: 'middle', horizontal: 'center' };
+
+                    for (let r = 2; r <= 4; r++) {
+                        for (let c = cIni; c <= cFim; c++) {
+                            const cel = ws.getCell(r, c);
+                            cel.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgHex } };
+                            cel.border = {
+                                top: r === 2 ? { style: 'thin', color: { argb: 'FFCBD5E1' } } : undefined,
+                                bottom: r === 4 ? { style: 'medium', color: { argb: corCabecalhoHex } } : undefined,
+                                left: c === cIni ? { style: 'thin', color: { argb: 'FFCBD5E1' } } : undefined,
+                                right: c === cFim ? { style: 'thin', color: { argb: 'FFCBD5E1' } } : undefined
+                            };
+                        }
+                    }
+                };
+
+                const valKpi1 = qtdTotal > 0
+                    ? { formula: `COUNTA(${letraContagem}${linhaDadosInicio}:${letraContagem}${linhaDadosFim})`, result: qtdTotal }
+                    : 0;
+                estilizarCartaoKpi(kpi1StartCol, kpi1EndCol, 'QTD TOTAL', valKpi1, '#,##0', 'FFF1F5F9', 'FF0F172A');
+
+                if (kpi2ColIndice !== null) {
+                    const letraSoma = ws.getColumn(kpi2ColIndice).letter;
+                    const valKpi2 = qtdTotal > 0
+                        ? { formula: `SUM(${letraSoma}${linhaDadosInicio}:${letraSoma}${linhaDadosFim})`, result: Number(somaKpi2.toFixed(2)) }
+                        : 0;
+                    const fmtKpi2 = kpi2Tipo === 'currency' ? '"R$ "#,##0.00' : '#,##0';
+                    estilizarCartaoKpi(kpi2StartCol, kpi2EndCol, kpi2Label, valKpi2, fmtKpi2, corFundoKpiHex, corValorKpiHex);
+                }
+
+                // Cabeçalho da Tabela (Linha 6)
+                const headerRow = ws.getRow(6);
+                headerRow.height = 28;
+                colunas.forEach((colDef, idx) => {
+                    const cell = headerRow.getCell(idx + 1);
+                    cell.value = colDef.header;
                     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: corCabecalhoHex } };
-                    cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+                    cell.font = { name: 'Calibri', size: 10.5, bold: true, color: { argb: 'FFFFFFFF' } };
                     cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
                     cell.border = {
                         top: { style: 'thin', color: { argb: 'FF0F172A' } },
-                        left: { style: 'thin', color: { argb: 'FF0F172A' } },
+                        left: { style: 'thin', color: { argb: 'FF334155' } },
                         bottom: { style: 'medium', color: { argb: 'FF0F172A' } },
-                        right: { style: 'thin', color: { argb: 'FF0F172A' } }
+                        right: { style: 'thin', color: { argb: 'FF334155' } }
                     };
                 });
 
+                // Dados (Linha 7+)
                 linhas.forEach((dadosLinha, idx) => {
-                    const row = ws.addRow(dadosLinha);
-                    row.height = 20;
+                    const row = ws.getRow(linhaDadosInicio + idx);
+                    row.height = 21;
                     const isPar = idx % 2 === 1;
+                    const isUltima = idx === linhas.length - 1;
 
-                    row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-                        const colDef = colunas[colNumber - 1];
+                    colunas.forEach((colDef, cIdx) => {
+                        const cell = row.getCell(cIdx + 1);
+                        cell.value = dadosLinha[colDef.key];
                         cell.font = {
                             name: 'Calibri',
-                            size: 10.5,
-                            bold: Boolean(colDef?.bold),
+                            size: 10,
+                            bold: Boolean(colDef.bold),
                             color: { argb: 'FF1E293B' }
                         };
-                        if (isPar) {
-                            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
-                        }
+                        cell.fill = {
+                            type: 'pattern',
+                            pattern: 'solid',
+                            fgColor: { argb: isPar ? 'FFF8FAFC' : 'FFFFFFFF' }
+                        };
                         cell.alignment = {
                             vertical: 'middle',
-                            horizontal: colDef?.align || 'left'
+                            horizontal: colDef.align || 'left'
                         };
                         cell.border = {
-                            top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
-                            left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
-                            bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
-                            right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+                            top: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+                            bottom: isUltima
+                                ? { style: 'medium', color: { argb: corCabecalhoHex } }
+                                : { style: 'thin', color: { argb: 'FFE2E8F0' } },
+                            left: cIdx === 0
+                                ? { style: 'thin', color: { argb: 'FF94A3B8' } }
+                                : { style: 'thin', color: { argb: 'FFE2E8F0' } },
+                            right: cIdx === numCols - 1
+                                ? { style: 'thin', color: { argb: 'FF94A3B8' } }
+                                : { style: 'thin', color: { argb: 'FFE2E8F0' } }
                         };
 
-                        if (colDef?.tipo === 'date' && cell.value instanceof Date) {
+                        if (colDef.tipo === 'date' && cell.value instanceof Date) {
                             cell.numFmt = 'dd/mm/yyyy';
                             cell.alignment = { vertical: 'middle', horizontal: 'center' };
-                        } else if (colDef?.tipo === 'currency') {
+                        } else if (colDef.tipo === 'currency') {
                             cell.numFmt = '"R$ "#,##0.00';
                             cell.alignment = { vertical: 'middle', horizontal: 'right' };
-                        } else if (colDef?.tipo === 'int') {
+                        } else if (colDef.tipo === 'int') {
                             cell.numFmt = '#,##0';
                             cell.alignment = { vertical: 'middle', horizontal: 'center' };
                         }
                     });
                 });
 
-                // Linha de Total com fórmula SUM real quando houver coluna de valor
-                if (colSomaIndice !== null && linhas.length > 0) {
-                    const totalRowIdx = linhas.length + 2;
-                    const letraCol = ws.getColumn(colSomaIndice).letter;
-                    const rowTotal = ws.addRow([]);
-                    rowTotal.height = 24;
-
-                    const cellLabel = rowTotal.getCell(Math.max(1, colSomaIndice - 1));
-                    cellLabel.value = 'TOTAL:';
-                    cellLabel.alignment = { vertical: 'middle', horizontal: 'right' };
-
-                    const cellSoma = rowTotal.getCell(colSomaIndice);
-                    cellSoma.value = { formula: `SUM(${letraCol}2:${letraCol}${totalRowIdx - 1})` };
-                    cellSoma.numFmt = '"R$ "#,##0.00';
-                    cellSoma.alignment = { vertical: 'middle', horizontal: 'right' };
-
-                    rowTotal.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-                        if (colNumber > colunas.length) return;
-                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2E8F0' } };
-                        cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF0F172A' } };
-                        cell.border = {
-                            top: { style: 'medium', color: { argb: 'FF0F172A' } },
-                            bottom: { style: 'double', color: { argb: 'FF0F172A' } },
-                            left: { style: 'thin', color: { argb: 'FF94A3B8' } },
-                            right: { style: 'thin', color: { argb: 'FF94A3B8' } }
-                        };
-                    });
+                if (linhas.length === 0) {
+                    ws.mergeCells(7, 1, 7, numCols);
+                    const cellVazia = ws.getCell(7, 1);
+                    cellVazia.value = 'Nenhum registro lançado nesta aba para o filtro selecionado.';
+                    cellVazia.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF94A3B8' } };
+                    cellVazia.alignment = { vertical: 'middle', horizontal: 'center' };
+                    ws.getRow(7).height = 26;
                 }
 
                 ws.autoFilter = {
-                    from: { row: 1, column: 1 },
-                    to: { row: 1, column: colunas.length }
+                    from: { row: 6, column: 1 },
+                    to: { row: 6, column: numCols }
                 };
             }
 
             window.epfAbrirModalExportarExcel = () => {
                 const dataTela = document.getElementById('epf-data-envio-filtro')?.value || hojeISO();
+                const dataIniTela = document.getElementById('epf-data-envio-ini')?.value || dataTela;
                 const inpUnica = document.getElementById('epf-exp-data-unica');
                 const inpIni = document.getElementById('epf-exp-data-ini');
                 const inpFim = document.getElementById('epf-exp-data-fim');
 
                 if (inpUnica) inpUnica.value = dataTela;
-                if (inpIni && !inpIni.value) inpIni.value = dataTela;
-                if (inpFim && !inpFim.value) inpFim.value = dataTela;
+                if (inpIni) inpIni.value = modoPeriodoAtivo ? dataIniTela : (inpIni.value || dataTela);
+                if (inpFim) inpFim.value = modoPeriodoAtivo ? dataTela : (inpFim.value || dataTela);
 
-                const radioAtual = document.querySelector('input[name="epf-exp-modo"][value="atual"]');
-                if (radioAtual) radioAtual.checked = true;
+                const modoPadrao = modoPeriodoAtivo ? 'periodo_envio' : 'atual';
+                const radioAlvo = document.querySelector(`input[name="epf-exp-modo"][value="${modoPadrao}"]`);
+                if (radioAlvo) radioAlvo.checked = true;
                 window.epfAlternarModoExportacao();
 
                 document.getElementById('modal-exportar-excel-pifpaf').classList.add('active');
@@ -30140,74 +30501,108 @@
                 }
             };
 
-            async function gerarArquivoExcelComDados(dadosObj, nomeArquivo, dataFallback) {
+            async function gerarArquivoExcelComDados(dadosObj, nomeArquivo, dataFallback, descricaoFiltro = '') {
                 const ExcelJS = await garantirExcelJS();
                 const wb = new ExcelJS.Workbook();
                 wb.creator = 'Icaphi Transportes';
                 wb.created = new Date();
 
-                montarAbaFormatada(
-                    wb,
-                    '2º AJUDANTE FIORINO',
-                    [
+                let logoImageId = null;
+                try {
+                    const logoBase64 = window.logoIcaphiBase64 || '';
+                    if (logoBase64 && logoBase64.startsWith('data:image')) {
+                        const ext = (logoBase64.includes('image/jpeg') || logoBase64.includes('image/jpg')) ? 'jpeg' : 'png';
+                        logoImageId = wb.addImage({ base64: logoBase64, extension: ext });
+                    }
+                } catch (e) {
+                    console.warn("Logo Icaphi não aplicada no Excel:", e);
+                }
+
+                const emitidoEm = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+                const subtitulo = `${descricaoFiltro || `Envio: ${isoParaBR(dataFallback)}`}   •   Gerado em ${emitidoEm}`;
+
+                montarAbaFormatada(wb, '2º AJUDANTE FIORINO', {
+                    tituloRelatorio: '2º AJUDANTE — FIORINO',
+                    subtituloPeriodo: subtitulo,
+                    corCabecalhoHex: 'FF1E3A5F',
+                    corFundoKpiHex: 'FFECFDF5',
+                    corValorKpiHex: 'FF065F46',
+                    kpi2Label: 'VALOR TOTAL',
+                    kpi2Tipo: 'currency',
+                    kpi2ColIndice: 5,
+                    colContagemIndice: 3,
+                    logoImageId,
+                    colunas: [
                         { header: 'Data:', key: 'data', width: 14, tipo: 'date', bold: true },
                         { header: 'Transporte:', key: 'transporte', width: 26, align: 'center' },
-                        { header: 'Placa:', key: 'placa', width: 13, align: 'center', bold: true },
-                        { header: 'Região:', key: 'regiao', width: 42 },
-                        { header: 'Valor:', key: 'valor', width: 15, tipo: 'currency', bold: true },
-                        { header: 'Data Envio:', key: 'dataEnvio', width: 14, tipo: 'date', bold: true }
+                        { header: 'Placa:', key: 'placa', width: 14, align: 'center', bold: true },
+                        { header: 'Região:', key: 'regiao', width: 44 },
+                        { header: 'Valor:', key: 'valor', width: 16, tipo: 'currency', bold: true },
+                        { header: 'Data Envio:', key: 'dataEnvio', width: 16, tipo: 'date', bold: true }
                     ],
-                    dadosObj.ajudante_fiorino.map(r => ({
+                    linhas: dadosObj.ajudante_fiorino.map(r => ({
                         data: paraDataRealExcel(r.data),
                         transporte: r.transporte || '',
                         placa: r.placa || '',
                         regiao: r.regiao || '',
                         valor: normalizarValorNum(r.valor),
                         dataEnvio: paraDataRealExcel(r.dataEnvio || dataFallback)
-                    })),
-                    'FF1E3A5F',
-                    5
-                );
+                    }))
+                });
 
-                montarAbaFormatada(
-                    wb,
-                    '2º AJUDANTE SAINDO DO CD',
-                    [
+                montarAbaFormatada(wb, '2º AJUDANTE SAINDO DO CD', {
+                    tituloRelatorio: '2º AJUDANTE — SAINDO DO CD',
+                    subtituloPeriodo: subtitulo,
+                    corCabecalhoHex: 'FF4C1D95',
+                    corFundoKpiHex: 'FFECFDF5',
+                    corValorKpiHex: 'FF065F46',
+                    kpi2Label: 'VALOR TOTAL',
+                    kpi2Tipo: 'currency',
+                    kpi2ColIndice: 5,
+                    colContagemIndice: 3,
+                    logoImageId,
+                    colunas: [
                         { header: 'Data:', key: 'data', width: 14, tipo: 'date', bold: true },
                         { header: 'Transporte:', key: 'transporte', width: 26, align: 'center' },
-                        { header: 'Placa:', key: 'placa', width: 13, align: 'center', bold: true },
-                        { header: 'Região:', key: 'regiao', width: 42 },
-                        { header: 'Valor:', key: 'valor', width: 15, tipo: 'currency', bold: true },
-                        { header: 'Data Envio:', key: 'dataEnvio', width: 14, tipo: 'date', bold: true }
+                        { header: 'Placa:', key: 'placa', width: 14, align: 'center', bold: true },
+                        { header: 'Região:', key: 'regiao', width: 44 },
+                        { header: 'Valor:', key: 'valor', width: 16, tipo: 'currency', bold: true },
+                        { header: 'Data Envio:', key: 'dataEnvio', width: 16, tipo: 'date', bold: true }
                     ],
-                    dadosObj.ajudante_cd.map(r => ({
+                    linhas: dadosObj.ajudante_cd.map(r => ({
                         data: paraDataRealExcel(r.data),
                         transporte: r.transporte || '',
                         placa: r.placa || '',
                         regiao: r.regiao || '',
                         valor: normalizarValorNum(r.valor),
                         dataEnvio: paraDataRealExcel(r.dataEnvio || dataFallback)
-                    })),
-                    'FF4C1D95',
-                    5
-                );
+                    }))
+                });
 
-                montarAbaFormatada(
-                    wb,
-                    'Pernoites',
-                    [
+                montarAbaFormatada(wb, 'Pernoites', {
+                    tituloRelatorio: 'RELATÓRIO DE PERNOITES',
+                    subtituloPeriodo: subtitulo,
+                    corCabecalhoHex: 'FF0F766E',
+                    corFundoKpiHex: 'FFF0FDFA',
+                    corValorKpiHex: 'FF0F766E',
+                    kpi2Label: 'TOTAL DE NFs',
+                    kpi2Tipo: 'int',
+                    kpi2ColIndice: 7,
+                    colContagemIndice: 1,
+                    logoImageId,
+                    colunas: [
                         { header: 'PLACA:', key: 'placa', width: 13, align: 'center', bold: true },
                         { header: 'TROCA:', key: 'troca', width: 13, align: 'center' },
                         { header: 'PERFIL:', key: 'perfil', width: 18, align: 'center' },
                         { header: 'DATA:', key: 'data', width: 14, tipo: 'date', bold: true },
-                        { header: 'ROTA:', key: 'rota', width: 40 },
+                        { header: 'ROTA:', key: 'rota', width: 42 },
                         { header: 'TRANSPORTE', key: 'transporte', width: 26, align: 'center' },
                         { header: 'QTD/ NF-e', key: 'qtdNfe', width: 12, tipo: 'int', bold: true },
-                        { header: 'MOTIVO', key: 'motivo', width: 26 },
+                        { header: 'MOTIVO', key: 'motivo', width: 24 },
                         { header: 'AUTORIZADO', key: 'autorizado', width: 16, align: 'center', bold: true },
                         { header: 'DATA ENVIO:', key: 'dataEnvio', width: 14, tipo: 'date', bold: true }
                     ],
-                    dadosObj.pernoites.map(r => ({
+                    linhas: dadosObj.pernoites.map(r => ({
                         placa: r.placa || '',
                         troca: r.troca || '',
                         perfil: r.perfil || '',
@@ -30218,18 +30613,24 @@
                         motivo: r.motivo || '',
                         autorizado: r.autorizado || '',
                         dataEnvio: paraDataRealExcel(r.dataEnvio || dataFallback)
-                    })),
-                    'FF0F766E',
-                    null
-                );
+                    }))
+                });
 
-                montarAbaFormatada(
-                    wb,
-                    'ACUMULADO',
-                    [
+                montarAbaFormatada(wb, 'ACUMULADO', {
+                    tituloRelatorio: 'COMPLEMENTOS DE ROTA (ACUMULADO)',
+                    subtituloPeriodo: subtitulo,
+                    corCabecalhoHex: 'FF1D4ED8',
+                    corFundoKpiHex: 'FFECFDF5',
+                    corValorKpiHex: 'FF065F46',
+                    kpi2Label: 'VALOR TOTAL',
+                    kpi2Tipo: 'currency',
+                    kpi2ColIndice: 8,
+                    colContagemIndice: 2,
+                    logoImageId,
+                    colunas: [
                         { header: 'Data:', key: 'data', width: 14, tipo: 'date', bold: true },
                         { header: 'Placa:', key: 'placa', width: 13, align: 'center', bold: true },
-                        { header: 'Destino:', key: 'destino', width: 34 },
+                        { header: 'Destino:', key: 'destino', width: 38 },
                         { header: 'Transporte:', key: 'transporte', width: 22, align: 'center' },
                         { header: 'COD. CLIENTE:', key: 'codcli', width: 15, align: 'center', bold: true },
                         { header: 'CLIENTE:', key: 'cliente', width: 34 },
@@ -30238,7 +30639,7 @@
                         { header: 'Motivo Despesas', key: 'motivo', width: 20, align: 'center', bold: true },
                         { header: 'Enviado em:', key: 'dataEnvio', width: 14, tipo: 'date', bold: true }
                     ],
-                    dadosObj.complementos_rota.map(r => ({
+                    linhas: dadosObj.complementos_rota.map(r => ({
                         data: paraDataRealExcel(r.data),
                         placa: r.placa || '',
                         destino: r.destino || '',
@@ -30249,10 +30650,8 @@
                         valor: normalizarValorNum(r.valor),
                         motivo: r.motivo || '',
                         dataEnvio: paraDataRealExcel(r.dataEnvio || dataFallback)
-                    })),
-                    'FF1D4ED8',
-                    8
-                );
+                    }))
+                });
 
                 const buffer = await wb.xlsx.writeBuffer();
                 const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
@@ -30279,12 +30678,14 @@
                     };
                     let nomeArquivo = `Tabela_de_complementos_Icaphi_${hojeISO()}.xlsx`;
                     let dataFallback = hojeISO();
+                    let descricaoFiltro = '';
 
                     if (modo === 'atual') {
                         const dUnica = document.getElementById('epf-exp-data-unica')?.value;
                         if (!dUnica) { hideLoader(); return alert("Selecione a Data de Envio."); }
                         dataFallback = dUnica;
                         nomeArquivo = `Tabela_de_complementos_Icaphi_${dUnica}.xlsx`;
+                        descricaoFiltro = `Data de Envio: ${isoParaBR(dUnica)}`;
 
                         const snap = await getDoc(doc(db, COLECAO_PIFPAF, dUnica));
                         if (snap.exists()) {
@@ -30304,7 +30705,7 @@
                         const chavesAbas = ['ajudante_fiorino', 'ajudante_cd', 'pernoites', 'complementos_rota'];
 
                         snapTodos.forEach(docSnap => {
-                            const idDoc = docSnap.id; // YYYY-MM-DD (Data de Envio)
+                            const idDoc = docSnap.id;
                             const d = docSnap.data() || {};
 
                             if (modo === 'periodo_envio') {
@@ -30326,7 +30727,6 @@
                             }
                         });
 
-                        // Ordena cronologicamente pela data de ocorrência (e envio como desempate)
                         chavesAbas.forEach(k => {
                             consolidado[k].sort((a, b) => {
                                 const da = garantirISO(a.data) || '';
@@ -30337,8 +30737,12 @@
                         });
 
                         nomeArquivo = modo === 'periodo_envio'
-                            ? `ENVIAR_PIFPAF_ENVIO_${dIni}_a_${dFim}.xlsx`
-                            : `ENVIAR_PIFPAF_OCORRENCIA_${dIni}_a_${dFim}.xlsx`;
+                            ? `Tabela_de_complementos_Icaphi_ENVIO_${dIni}_a_${dFim}.xlsx`
+                            : `Tabela_de_complementos_Icaphi_OCORRENCIA_${dIni}_a_${dFim}.xlsx`;
+
+                        descricaoFiltro = modo === 'periodo_envio'
+                            ? `Período de Envio: ${isoParaBR(dIni)} a ${isoParaBR(dFim)}`
+                            : `Período de Ocorrência: ${isoParaBR(dIni)} a ${isoParaBR(dFim)}`;
                     }
 
                     const totalItens = consolidado.ajudante_fiorino.length + consolidado.ajudante_cd.length + consolidado.pernoites.length + consolidado.complementos_rota.length;
@@ -30347,7 +30751,7 @@
                         return alert("Nenhum registro encontrado para o filtro selecionado.");
                     }
 
-                    await gerarArquivoExcelComDados(consolidado, nomeArquivo, dataFallback);
+                    await gerarArquivoExcelComDados(consolidado, nomeArquivo, dataFallback, descricaoFiltro);
                     document.getElementById('modal-exportar-excel-pifpaf').classList.remove('active');
                 } catch (err) {
                     console.error("Erro ao exportar Excel:", err);
@@ -30357,7 +30761,6 @@
                 }
             };
 
-            // Mantém compatibilidade com qualquer chamada existente
             window.epfExportarPlanilha = window.epfAbrirModalExportarExcel;
 
             // ================= 5B. IMPRESSÃO E VISUALIZAÇÃO DE PDF (FOLHAS DE ROSTO + COMPROVANTES) =================
@@ -30824,25 +31227,36 @@
                 }
             };
 
-            // 6. INICIALIZAÇÃO DOS GATILHOS DA PÁGINA
+            // ================= 6. INICIALIZAÇÃO DOS GATILHOS DA PÁGINA =================
             const inputDataFiltro = document.getElementById('epf-data-envio-filtro');
+            const inputDataIni = document.getElementById('epf-data-envio-ini');
             const btnBuscar = document.getElementById('btn-epf-buscar');
 
-            if (inputDataFiltro && !inputDataFiltro.value) {
-                inputDataFiltro.value = hojeISO();
-            }
+            if (inputDataFiltro && !inputDataFiltro.value) inputDataFiltro.value = hojeISO();
+            if (inputDataIni && !inputDataIni.value) inputDataIni.value = inputDataFiltro?.value || hojeISO();
 
-            btnBuscar?.addEventListener('click', () => {
-                if (inputDataFiltro?.value) carregarEnvioPifPaf(inputDataFiltro.value);
-            });
+            btnBuscar?.addEventListener('click', executarBuscaAtualTela);
 
             inputDataFiltro?.addEventListener('change', () => {
-                if (inputDataFiltro.value) carregarEnvioPifPaf(inputDataFiltro.value);
+                if (modoPeriodoAtivo) {
+                    if (inputDataIni?.value && inputDataFiltro.value && inputDataIni.value <= inputDataFiltro.value) {
+                        carregarEnvioPifPafPeriodo(inputDataIni.value, inputDataFiltro.value);
+                    }
+                } else if (inputDataFiltro.value) {
+                    carregarEnvioPifPaf(inputDataFiltro.value);
+                }
+            });
+
+            inputDataIni?.addEventListener('change', () => {
+                if (modoPeriodoAtivo && inputDataIni.value && inputDataFiltro?.value && inputDataIni.value <= inputDataFiltro.value) {
+                    carregarEnvioPifPafPeriodo(inputDataIni.value, inputDataFiltro.value);
+                }
             });
 
             document.querySelector('a.menu-item[data-target="view-enviar-pifpaf"]')?.addEventListener('click', () => {
                 if (inputDataFiltro && !inputDataFiltro.value) inputDataFiltro.value = hojeISO();
-                if (inputDataFiltro?.value) carregarEnvioPifPaf(inputDataFiltro.value);
+                if (inputDataIni && !inputDataIni.value) inputDataIni.value = inputDataFiltro?.value || hojeISO();
+                executarBuscaAtualTela();
             });
         })();
 
