@@ -4099,20 +4099,39 @@
     }
 
     /* ================= DESTAQUE TEMPORÁRIO ("IR PARA") NAS TABELAS ================= */
-    @keyframes pulseRowHighlight {
-        0%   { background-color: rgba(59, 130, 246, 0.42) !important; box-shadow: inset 0 0 0 2px #3b82f6; }
-        50%  { background-color: rgba(59, 130, 246, 0.18) !important; box-shadow: inset 0 0 0 2px #60a5fa; }
-        100% { background-color: rgba(59, 130, 246, 0.42) !important; box-shadow: inset 0 0 0 2px #3b82f6; }
+    @keyframes pulseRowHighlightTd {
+        0%, 100% {
+            box-shadow: inset 0 0 0 999px rgba(59, 130, 246, 0.34);
+        }
+        50% {
+            box-shadow: inset 0 0 0 999px rgba(59, 130, 246, 0.10);
+        }
     }
 
-    tr.row-highlight-pulse {
-        animation: pulseRowHighlight 0.9s ease-in-out 4 !important;
+    table tbody tr.row-highlight-pulse {
         position: relative !important;
         z-index: 25 !important;
     }
 
-    tr.row-highlight-pulse td {
-        background-color: transparent !important;
+    table tbody tr.row-highlight-pulse > td {
+        box-shadow: inset 0 0 0 999px rgba(59, 130, 246, 0.28);
+        border-top: 2px solid #2563eb !important;
+        border-bottom: 2px solid #2563eb !important;
+        animation: pulseRowHighlightTd 0.85s ease-in-out 4;
+    }
+
+    table tbody tr.row-highlight-pulse > td:first-child {
+        border-left: 4px solid #2563eb !important;
+    }
+
+    table tbody tr.row-highlight-pulse > td:last-child {
+        border-right: 4px solid #2563eb !important;
+    }
+
+    /* Garante destaque visível mesmo com Modo Lite ativo */
+    body.lite-mode table tbody tr.row-highlight-pulse > td {
+        background-color: rgba(59, 130, 246, 0.28) !important;
+        background-image: none !important;
     }
 
     /* ================= SISTEMA UNIFICADO DE HEADERS (PADRÃO EXECUTIVO) ================= */
@@ -7216,6 +7235,94 @@
         .dash-row-bottom { grid-template-columns: 1fr; }
     }
 
+    /* ================= MODAL IMPORTAR COMPLEMENTO — EXPANSÃO MANUAL ================= */
+    .epf-comp-modal-card {
+        width: 640px !important;
+        max-width: 95% !important;
+        max-height: 90vh !important;
+        display: flex !important;
+        flex-direction: column !important;
+        transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+
+    .epf-comp-modal-card.is-manual {
+        width: 740px !important;
+    }
+
+    .epf-comp-manual-drawer {
+        display: grid;
+        grid-template-rows: 0fr;
+        opacity: 0;
+        pointer-events: none;
+        transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+
+    .epf-comp-manual-drawer.open {
+        grid-template-rows: 1fr;
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .epf-comp-manual-inner {
+        overflow: hidden;
+    }
+
+    .epf-comp-manual-box {
+        background: var(--bg-main);
+        border: 1px solid rgba(59, 130, 246, 0.35);
+        border-radius: 10px;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .epf-comp-manual-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--accent);
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .epf-comp-manual-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .epf-comp-manual-grid .epf-col-full {
+        grid-column: 1 / -1;
+    }
+
+    .epf-comp-manual-grid label {
+        display: block;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--text-muted);
+        margin-bottom: 4px;
+    }
+
+    .epf-comp-manual-grid input {
+        width: 100%;
+        padding: 8px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-panel);
+        color: var(--text-main);
+        font-size: 12.5px;
+        font-weight: 600;
+        box-sizing: border-box;
+    }
+
+    .epf-comp-manual-grid input:focus {
+        border-color: var(--accent);
+    }
+
     </style>
 </head>
 
@@ -7317,7 +7424,7 @@
                 <div class="header-left">
                     <div class="header-icon-box"><i class="ph-bold ph-chart-bar"></i></div>
                     <div class="header-title-wrap">
-                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.14.2</span></h2>
+                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.14.3</span></h2>
                         <span class="header-subtitle">Acompanhamento de rotas e entregas em tempo real</span>
                     </div>
                 </div>
@@ -9385,7 +9492,7 @@
 
         <!-- ================= MODAL 2: IMPORTAR COMPLEMENTOS (DESCARGA / PEDÁGIO / 2º AJUDANTE / BALSA) ================= -->
         <div class="modal-overlay" id="modal-importar-complemento" style="z-index: 99999;">
-            <div class="modal-content" style="width: 640px; max-width: 95%; max-height: 90vh; display: flex; flex-direction: column;">
+            <div id="epf-comp-modal-card" class="modal-content epf-comp-modal-card">
                 <div class="modal-header">
                     <h3 style="margin: 0; display: flex; align-items: center; gap: 8px;">
                         <i class="ph-bold ph-plus-circle" style="color: var(--success);"></i> Importar Complemento de Rota
@@ -9403,11 +9510,13 @@
                             <label style="display: block; font-size: 11.5px; font-weight: 700; margin-bottom: 4px;">Placa / Viagem do Dia:</label>
                             <select id="epf-comp-placa-viagem" style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-panel); color: var(--text-main); font-weight: 600;">
                                 <option value="">Selecione a data primeiro...</option>
+                                <option value="__MANUAL__">✏️ Digitar manualmente...</option>
                             </select>
                         </div>
                     </div>
 
-                    <div>
+                    <!-- MODO AUTOMÁTICO: CHECKLIST DE NOTAS DA VIAGEM -->
+                    <div id="epf-comp-bloco-notas-auto">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                             <label style="font-size: 11.5px; font-weight: 700;">Notas Fiscais da Viagem (pode selecionar mais de uma):</label>
                             <span id="epf-comp-notas-count" style="font-size: 11px; color: var(--accent); font-weight: 700;">0 selecionada(s)</span>
@@ -9415,6 +9524,45 @@
                         <input type="text" id="epf-comp-buscar-nota" placeholder="Filtrar por NF ou Cliente..." style="width: 100%; padding: 7px 10px; margin-bottom: 6px; border-radius: 6px; border: 1px solid var(--border-color); background: var(--bg-panel); color: var(--text-main); font-size: 12px;">
                         <div id="epf-comp-lista-notas" class="epf-notas-checklist">
                             <div style="padding: 16px; text-align: center; font-size: 12px; color: var(--text-muted);">Selecione uma data e uma placa/viagem acima.</div>
+                        </div>
+                    </div>
+
+                    <!-- MODO MANUAL: EXPANDE QUANDO SELECIONAR "DIGITAR MANUALMENTE" -->
+                    <div id="epf-comp-bloco-manual" class="epf-comp-manual-drawer">
+                        <div class="epf-comp-manual-inner">
+                            <div class="epf-comp-manual-box">
+                                <div class="epf-comp-manual-header">
+                                    <span><i class="ph-bold ph-pencil-simple-line"></i> Preenchimento Manual da Viagem</span>
+                                    <span style="font-size: 10.5px; font-weight: 600; color: var(--text-muted);">Campos sem registro no sistema</span>
+                                </div>
+
+                                <div class="epf-comp-manual-grid">
+                                    <div>
+                                        <label for="epf-comp-man-placa">Placa *</label>
+                                        <input type="text" id="epf-comp-man-placa" placeholder="Ex: KWS1H54" maxlength="10" style="text-transform: uppercase;">
+                                    </div>
+                                    <div>
+                                        <label for="epf-comp-man-transporte">Transporte</label>
+                                        <input type="text" id="epf-comp-man-transporte" placeholder="Ex: 274022 274023">
+                                    </div>
+                                    <div class="epf-col-full">
+                                        <label for="epf-comp-man-destino">Destino / Região</label>
+                                        <input type="text" id="epf-comp-man-destino" placeholder="Ex: NOVA FRIBURGO - SUMIDOURO" style="text-transform: uppercase;">
+                                    </div>
+                                    <div>
+                                        <label for="epf-comp-man-codcli">Cód. Cliente</label>
+                                        <input type="text" id="epf-comp-man-codcli" placeholder="Ex: 285922">
+                                    </div>
+                                    <div>
+                                        <label for="epf-comp-man-nf">NF(s)</label>
+                                        <input type="text" id="epf-comp-man-nf" placeholder="Ex: 5894514 5894515">
+                                    </div>
+                                    <div class="epf-col-full">
+                                        <label for="epf-comp-man-cliente">Nome do Cliente</label>
+                                        <input type="text" id="epf-comp-man-cliente" placeholder="Ex: SUPERMERCADO EXEMPLO LTDA" style="text-transform: uppercase;">
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -24669,105 +24817,191 @@
             window.renderizarTabelaRastreioTransportes();
         };
 
-        // 🟢 FUNÇÃO AUXILIAR: Rola até a linha e aplica destaque pulsante temporário (3.6s)
-        function destacarLinhaTemporariamente(tr) {
+        let _cleanupDestaqueIrPara = null;
+
+        // 🟢 FUNÇÃO AUXILIAR: Rola o container da tabela até a linha e aplica destaque resistente a re-renders
+        function destacarLinhaTemporariamente(tr, opcoes = {}) {
             if (!tr) return;
-            tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            tr.classList.remove('row-highlight-pulse');
-            void tr.offsetWidth; // Reinicia a animação caso clique duas vezes
-            tr.classList.add('row-highlight-pulse');
-            setTimeout(() => {
-                tr.classList.remove('row-highlight-pulse');
-            }, 3600);
-        }
+            const { tbody = null, encontrarLinhaFn = null, duracaoMs = 4000 } = opcoes;
 
-        // 🟢 "IR PARA" (MODO NOTAS): Abre o dia SEM filtrar, rola até a NF e destaca brevemente
-        window.irParaNotaRastreada = (dataOp, nfAlvo) => {
-            document.getElementById('modal-busca-nfs-resultados')?.classList.remove('active');
-
-            const abaNotas = document.querySelector('.menu-item[data-target="view-notas"]');
-            if (abaNotas) abaNotas.click();
-
-            const inputDataNotas = document.getElementById('notas-data-select');
-            if (inputDataNotas) inputDataNotas.value = dataOp;
-
-            // Limpa filtros anteriores para garantir que a linha esteja visível na tabela completa
-            if (typeof activeFilters !== 'undefined' && activeFilters['tabela-operacao-notas']) {
-                activeFilters['tabela-operacao-notas'] = {};
-                if (window.linhasCongeladas) window.linhasCongeladas['tabela-operacao-notas'] = null;
-                document.querySelectorAll('#tabela-operacao-notas .filter-icon').forEach(i => i.classList.remove('filter-active'));
+            if (typeof _cleanupDestaqueIrPara === 'function') {
+                _cleanupDestaqueIrPara();
+                _cleanupDestaqueIrPara = null;
             }
 
-            const btnCarregar = document.getElementById('btn-carregar-notas');
-            if (btnCarregar) btnCarregar.click();
+            const aplicarVisual = (linha, rolar) => {
+                if (!linha) return;
+                linha.classList.remove('hide-by-block');
+                linha.style.display = '';
+                linha.classList.remove('row-highlight-pulse');
+                void linha.offsetWidth;
+                linha.classList.add('row-highlight-pulse');
 
-            const nfAlvoLimpa = cleanNF(nfAlvo);
+                if (rolar) {
+                    const wrapper = linha.closest('.table-wrapper');
+                    if (wrapper) {
+                        const destinoY = Math.max(0, linha.offsetTop - (wrapper.clientHeight / 2) + (linha.offsetHeight / 2));
+                        wrapper.scrollTo({ top: destinoY, behavior: 'smooth' });
+                    } else {
+                        linha.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                }
+            };
+
+            let linhaAtual = tr;
+            aplicarVisual(linhaAtual, true);
+
+            // Se o Firebase re-renderizar o tbody durante os 4s, reaplica o destaque automaticamente
+            let observer = null;
+            if (tbody && typeof encontrarLinhaFn === 'function') {
+                observer = new MutationObserver(() => {
+                    const novaLinha = encontrarLinhaFn(false);
+                    if (novaLinha && !novaLinha.classList.contains('row-highlight-pulse')) {
+                        linhaAtual = novaLinha;
+                        aplicarVisual(linhaAtual, true);
+                    }
+                });
+                observer.observe(tbody, { childList: true });
+            }
+
+            const timerFim = setTimeout(() => {
+                if (observer) observer.disconnect();
+                document.querySelectorAll('tr.row-highlight-pulse').forEach(el => el.classList.remove('row-highlight-pulse'));
+                _cleanupDestaqueIrPara = null;
+            }, duracaoMs);
+
+            _cleanupDestaqueIrPara = () => {
+                clearTimeout(timerFim);
+                if (observer) observer.disconnect();
+                document.querySelectorAll('tr.row-highlight-pulse').forEach(el => el.classList.remove('row-highlight-pulse'));
+            };
+        }
+
+        function aguardarEDestacarLinha({ tabelaId, inputDataId, btnCarregarId, dataOp, encontrarLinhaFn }) {
+            const inputData = document.getElementById(inputDataId);
+            const tbody = document.querySelector(`#${tabelaId} tbody`);
+
+            // Limpa filtros de coluna e blocos ocultos da tabela destino
+            if (typeof activeFilters !== 'undefined' && activeFilters[tabelaId]) {
+                activeFilters[tabelaId] = {};
+                if (window.linhasCongeladas) window.linhasCongeladas[tabelaId] = null;
+                document.querySelectorAll(`#${tabelaId} .filter-icon`).forEach(i => i.classList.remove('filter-active'));
+            }
+            if (tbody) {
+                tbody.querySelectorAll('tr').forEach(tr => {
+                    tr.classList.remove('hide-by-block');
+                    tr.style.display = '';
+                });
+            }
+
+            const dataJaCarregada = inputData && inputData.value === dataOp;
+
+            // Caso 1: mesma data já aberta e a linha já está visível no DOM
+            if (dataJaCarregada) {
+                const trImediata = encontrarLinhaFn(false);
+                if (trImediata) {
+                    setTimeout(() => destacarLinhaTemporariamente(trImediata, { tbody, encontrarLinhaFn }), 120);
+                    return;
+                }
+            }
+
+            // Caso 2: precisa carregar a data no Firebase — marca linhas antigas como stale para não dar falso positivo
+            if (tbody) {
+                tbody.querySelectorAll('tr').forEach(tr => { tr.dataset.irParaStale = '1'; });
+            }
+
+            if (inputData) inputData.value = dataOp;
+            document.getElementById(btnCarregarId)?.click();
+
             let tentativas = 0;
             const timer = setInterval(() => {
                 tentativas++;
-                const tbody = document.querySelector('#tabela-operacao-notas tbody');
-                if ((tbody && tbody.children.length > 0 && !tbody.innerText.includes('Sem notas')) || tentativas > 30) {
+                const tbodyAtual = document.querySelector(`#${tabelaId} tbody`);
+                const trAlvo = encontrarLinhaFn(true);
+
+                if (trAlvo) {
                     clearInterval(timer);
-                    setTimeout(() => {
-                        const linhas = Array.from(tbody?.querySelectorAll('tr') || []);
-                        const trAlvo = linhas.find(tr => {
-                            const tdNf = tr.querySelector('[data-live="nf"]') || tr.children[0];
-                            return tdNf && cleanNF(tdNf.textContent.trim()) === nfAlvoLimpa;
-                        });
-                        destacarLinhaTemporariamente(trAlvo);
-                    }, 300);
+                    destacarLinhaTemporariamente(trAlvo, { tbody: tbodyAtual, encontrarLinhaFn });
+                } else if (tentativas >= 50) {
+                    clearInterval(timer);
+                    // Fallback final caso o Firebase não tenha recriado os nós <tr>
+                    const trFallback = encontrarLinhaFn(false);
+                    if (trFallback) destacarLinhaTemporariamente(trFallback, { tbody: tbodyAtual, encontrarLinhaFn });
                 }
-            }, 200);
+            }, 150);
+        }
+
+        // 🟢 "IR PARA" (MODO NOTAS): Abre o dia SEM filtrar, rola até a NF e destaca
+        window.irParaNotaRastreada = (dataOp, nfAlvo) => {
+            document.getElementById('modal-busca-nfs-resultados')?.classList.remove('active');
+            document.getElementById('modal-busca-nfs-input')?.classList.remove('active');
+
+            document.querySelector('.menu-item[data-target="view-notas"]')?.click();
+
+            const nfAlvoLimpa = cleanNF(nfAlvo);
+            const encontrarLinhaFn = (ignorarStale) => {
+                const tbody = document.querySelector('#tabela-operacao-notas tbody');
+                if (!tbody) return null;
+                return Array.from(tbody.querySelectorAll('tr')).find(tr => {
+                    if (ignorarStale && tr.dataset.irParaStale === '1') return false;
+                    const tdNf = tr.querySelector('[data-live="nf"]') || tr.cells?.[0];
+                    return tdNf && cleanNF(tdNf.textContent.trim()) === nfAlvoLimpa;
+                }) || null;
+            };
+
+            aguardarEDestacarLinha({
+                tabelaId: 'tabela-operacao-notas',
+                inputDataId: 'notas-data-select',
+                btnCarregarId: 'btn-carregar-notas',
+                dataOp,
+                encontrarLinhaFn
+            });
         };
 
-        // 🟢 "IR PARA" (MODO TRANSPORTE): Abre o Painel no dia SEM filtrar, rola até a rota e destaca brevemente
+        // 🟢 "IR PARA" (MODO TRANSPORTE): Abre o Painel no dia SEM filtrar, rola até a rota e destaca
         window.irParaPainelRastreado = (dataOp, placaEfetiva, transpAlvo) => {
             document.getElementById('modal-busca-nfs-resultados')?.classList.remove('active');
+            document.getElementById('modal-busca-nfs-input')?.classList.remove('active');
 
-            const abaPainel = document.querySelector('.menu-item[data-target="view-monitoramento"]');
-            if (abaPainel) abaPainel.click();
-
-            const inputDataPainel = document.getElementById('mon-data-select');
-            if (inputDataPainel) inputDataPainel.value = dataOp;
-
-            // Limpa filtros anteriores para mostrar o painel inteiro
-            if (typeof activeFilters !== 'undefined' && activeFilters['tabela-monitoramento']) {
-                activeFilters['tabela-monitoramento'] = {};
-                if (window.linhasCongeladas) window.linhasCongeladas['tabela-monitoramento'] = null;
-                document.querySelectorAll('#tabela-monitoramento .filter-icon').forEach(i => i.classList.remove('filter-active'));
-            }
-
-            const btnCarregar = document.getElementById('btn-carregar-painel');
-            if (btnCarregar) btnCarregar.click();
+            document.querySelector('.menu-item[data-target="view-monitoramento"]')?.click();
 
             const placaLimpa = String(placaEfetiva || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
             const transpStr = String(transpAlvo || '').trim();
+            const extrairNums = (s) => (String(s || '').match(/\d+/g) || []);
 
-            let tentativas = 0;
-            const timer = setInterval(() => {
-                tentativas++;
+            const encontrarLinhaFn = (ignorarStale) => {
                 const tbody = document.querySelector('#tabela-monitoramento tbody');
-                if ((tbody && tbody.children.length > 0 && !tbody.innerText.includes('Sem dados')) || tentativas > 30) {
-                    clearInterval(timer);
-                    setTimeout(() => {
-                        const linhas = Array.from(tbody?.querySelectorAll('tr') || []);
-                        // Prioriza match exato pelo número do transporte na coluna 6 (índice 5)
-                        let trAlvo = linhas.find(tr => {
-                            const tdTransp = tr.children[5];
-                            return tdTransp && transpStr && tdTransp.textContent.includes(transpStr);
-                        });
-                        // Fallback: match pela placa/troca
-                        if (!trAlvo && placaLimpa) {
-                            trAlvo = linhas.find(tr => {
-                                const p1 = (tr.children[0]?.textContent || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-                                const p2 = (tr.children[1]?.textContent || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-                                return p1 === placaLimpa || p2 === placaLimpa;
-                            });
-                        }
-                        destacarLinhaTemporariamente(trAlvo);
-                    }, 350);
+                if (!tbody) return null;
+                const linhas = Array.from(tbody.querySelectorAll('tr')).filter(tr => !(ignorarStale && tr.dataset.irParaStale === '1'));
+                if (linhas.length === 0) return null;
+
+                // Prioriza match exato do número do transporte na coluna TRANS. (índice 5)
+                if (transpStr) {
+                    const matchTransp = linhas.find(tr => {
+                        const tdTransp = tr.cells?.[5];
+                        return tdTransp && extrairNums(tdTransp.textContent).includes(transpStr);
+                    });
+                    if (matchTransp) return matchTransp;
                 }
-            }, 200);
+
+                // Fallback pela placa (col 0) ou troca (col 1)
+                if (placaLimpa) {
+                    return linhas.find(tr => {
+                        const p1 = (tr.cells?.[0]?.textContent || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+                        const p2 = (tr.cells?.[1]?.textContent || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+                        return p1 === placaLimpa || p2 === placaLimpa;
+                    }) || null;
+                }
+                return null;
+            };
+
+            aguardarEDestacarLinha({
+                tabelaId: 'tabela-monitoramento',
+                inputDataId: 'mon-data-select',
+                btnCarregarId: 'btn-carregar-painel',
+                dataOp,
+                encontrarLinhaFn
+            });
         };
 
         // ================= MOTOR DE RASTREIO GLOBAL ABSOLUTO =================
@@ -33675,6 +33909,42 @@
             };
 
             // ================= 4. MODAL 2: IMPORTAR COMPLEMENTOS =================
+            const VALOR_OPCAO_MANUAL = "__MANUAL__";
+
+            function alternarModoManualComplemento(ativo) {
+                const modalCard = document.getElementById('epf-comp-modal-card');
+                const blocoAuto = document.getElementById('epf-comp-bloco-notas-auto');
+                const blocoManual = document.getElementById('epf-comp-bloco-manual');
+
+                if (modalCard) modalCard.classList.toggle('is-manual', ativo);
+                if (blocoAuto) blocoAuto.style.display = ativo ? 'none' : 'block';
+                if (blocoManual) blocoManual.classList.toggle('open', ativo);
+
+                if (ativo) {
+                    setTimeout(() => document.getElementById('epf-comp-man-placa')?.focus(), 180);
+                }
+            }
+
+            function limparCamposManuaisComplemento() {
+                [
+                    'epf-comp-man-placa',
+                    'epf-comp-man-transporte',
+                    'epf-comp-man-destino',
+                    'epf-comp-man-codcli',
+                    'epf-comp-man-cliente',
+                    'epf-comp-man-nf'
+                ].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = "";
+                });
+            }
+
+            window.epfAtivarModoManualComplemento = () => {
+                const sel = document.getElementById('epf-comp-placa-viagem');
+                if (sel) sel.value = VALOR_OPCAO_MANUAL;
+                alternarModoManualComplemento(true);
+            };
+
             window.epfAbrirModalImportarComplemento = () => {
                 const dataHoje = hojeISO();
                 const inpDataViagem = document.getElementById('epf-comp-data-viagem');
@@ -33688,22 +33958,29 @@
                 document.getElementById('epf-comp-buscar-nota').value = "";
                 document.getElementById('epf-comp-tipo').value = "DESCARGA";
 
+                limparCamposManuaisComplemento();
+                alternarModoManualComplemento(false);
+
                 document.getElementById('modal-importar-complemento').classList.add('active');
-                carregarPlacasDaDataComplemento(dataHoje);
+                carregarPlacasDaDataComplemento(dataHoje, false);
             };
 
-            async function carregarPlacasDaDataComplemento(dataIso) {
+            async function carregarPlacasDaDataComplemento(dataIso, preservarManual = true) {
                 const selectPlaca = document.getElementById('epf-comp-placa-viagem');
                 const listaNotasEl = document.getElementById('epf-comp-lista-notas');
                 const countEl = document.getElementById('epf-comp-notas-count');
+                const estavaManual = preservarManual && selectPlaca?.value === VALOR_OPCAO_MANUAL;
 
                 cacheRotasViagem = [];
                 cacheNotasViagem = [];
                 if (countEl) countEl.textContent = "0 selecionada(s)";
                 if (!dataIso) return;
 
-                selectPlaca.innerHTML = `<option value="">Carregando placas...</option>`;
-                listaNotasEl.innerHTML = `<div style="padding: 16px; text-align: center; font-size: 12px; color: var(--text-muted);">Carregando...</div>`;
+                if (!estavaManual) {
+                    alternarModoManualComplemento(false);
+                    selectPlaca.innerHTML = `<option value="">Carregando placas...</option><option value="${VALOR_OPCAO_MANUAL}">✏️ Digitar manualmente...</option>`;
+                    listaNotasEl.innerHTML = `<div style="padding: 16px; text-align: center; font-size: 12px; color: var(--text-muted);">Carregando...</div>`;
+                }
 
                 try {
                     const [snapPainel, snapNotas] = await Promise.all([
@@ -33720,26 +33997,56 @@
                         : [];
 
                     if (cacheRotasViagem.length === 0) {
-                        selectPlaca.innerHTML = `<option value="">Nenhuma viagem encontrada nesta data</option>`;
-                        listaNotasEl.innerHTML = `<div style="padding: 16px; text-align: center; font-size: 12px; color: var(--warning);">Nenhum painel salvo em ${isoParaBR(dataIso)}.</div>`;
-                        return;
+                        selectPlaca.innerHTML =
+                            `<option value="">-- Nenhuma viagem encontrada em ${isoParaBR(dataIso)} --</option>` +
+                            `<option value="${VALOR_OPCAO_MANUAL}">✏️ Digitar manualmente...</option>`;
+
+                        listaNotasEl.innerHTML = `
+                            <div style="padding: 16px; text-align: center; font-size: 12px; color: var(--warning); display: flex; flex-direction: column; align-items: center; gap: 8px;">
+                                <span>Nenhum painel salvo em ${isoParaBR(dataIso)}.</span>
+                                <button type="button" class="btn btn-sm btn-primary" onclick="window.epfAtivarModoManualComplemento()" style="font-size: 11.5px; padding: 6px 12px;">
+                                    <i class="ph-bold ph-pencil-simple-line"></i> Preencher Manualmente
+                                </button>
+                            </div>
+                        `;
+                    } else {
+                        selectPlaca.innerHTML =
+                            `<option value="">-- Selecione a Placa / Viagem --</option>` +
+                            `<option value="${VALOR_OPCAO_MANUAL}">✏️ Digitar manualmente...</option>` +
+                            cacheRotasViagem.map((r, idx) => {
+                                const placaEfetiva = limparPlaca(r.troca) || limparPlaca(r.placa);
+                                const labelTroca = r.troca ? ` (Orig: ${limparPlaca(r.placa)})` : "";
+                                return `<option value="${idx}">${placaEfetiva}${labelTroca} — Transp: ${r.transporte || 'S/N'} — ${r.regiao || ''}</option>`;
+                            }).join('');
+
+                        listaNotasEl.innerHTML = `<div style="padding: 16px; text-align: center; font-size: 12px; color: var(--text-muted);">Escolha uma placa/viagem acima para listar as notas.</div>`;
                     }
 
-                    selectPlaca.innerHTML = `<option value="">-- Selecione a Placa / Viagem --</option>` +
-                        cacheRotasViagem.map((r, idx) => {
-                            const placaEfetiva = limparPlaca(r.troca) || limparPlaca(r.placa);
-                            const labelTroca = r.troca ? ` (Orig: ${limparPlaca(r.placa)})` : "";
-                            return `<option value="${idx}">${placaEfetiva}${labelTroca} — Transp: ${r.transporte || 'S/N'} — ${r.regiao || ''}</option>`;
-                        }).join('');
-
-                    listaNotasEl.innerHTML = `<div style="padding: 16px; text-align: center; font-size: 12px; color: var(--text-muted);">Escolha uma placa/viagem acima para listar as notas.</div>`;
+                    // Se o usuário já estava digitando manualmente e apenas corrigiu a Data da Viagem, preserva o modo manual e o texto digitado
+                    if (estavaManual) {
+                        selectPlaca.value = VALOR_OPCAO_MANUAL;
+                        alternarModoManualComplemento(true);
+                    }
                 } catch (e) {
                     console.error("Erro ao buscar placas/notas para complemento:", e);
-                    selectPlaca.innerHTML = `<option value="">Erro ao carregar</option>`;
+                    selectPlaca.innerHTML =
+                        `<option value="">Erro ao carregar placas</option>` +
+                        `<option value="${VALOR_OPCAO_MANUAL}">✏️ Digitar manualmente...</option>`;
+                    if (estavaManual) {
+                        selectPlaca.value = VALOR_OPCAO_MANUAL;
+                        alternarModoManualComplemento(true);
+                    }
                 }
             }
 
             function renderizarChecklistNotasViagem(rotaIdx) {
+                if (rotaIdx === VALOR_OPCAO_MANUAL) {
+                    alternarModoManualComplemento(true);
+                    return;
+                }
+
+                alternarModoManualComplemento(false);
+
                 const listaNotasEl = document.getElementById('epf-comp-lista-notas');
                 const countEl = document.getElementById('epf-comp-notas-count');
                 if (countEl) countEl.textContent = "0 selecionada(s)";
@@ -33794,7 +34101,7 @@
             }
 
             document.getElementById('epf-comp-data-viagem')?.addEventListener('change', (e) => {
-                carregarPlacasDaDataComplemento(e.target.value);
+                carregarPlacasDaDataComplemento(e.target.value, true);
             });
 
             document.getElementById('epf-comp-placa-viagem')?.addEventListener('change', (e) => {
@@ -33817,35 +34124,70 @@
                 const dataEnvio = document.getElementById('epf-comp-data-envio')?.value;
 
                 if (!dataViagem) return alert("Selecione a Data da Viagem.");
-                if (rotaIdx === "" || !cacheRotasViagem[rotaIdx]) return alert("Selecione uma Placa / Viagem.");
                 if (!valorNum || valorNum <= 0) return alert("Digite um Valor válido maior que zero.");
                 if (!dataEnvio) return alert("Selecione a Data de Envio.");
 
-                const checks = Array.from(document.querySelectorAll('#epf-comp-lista-notas .epf-nota-check:checked'));
+                const isManual = rotaIdx === VALOR_OPCAO_MANUAL;
                 const precisaNota = (tipo === 'DESCARGA' || tipo === 'SEGUNDO AJUDANTE');
-                if (precisaNota && checks.length === 0) {
-                    if (!confirm(`Nenhuma nota foi marcada para ${tipo}. Deseja importar mesmo sem NF vinculada?`)) return;
+                let novoComplemento = null;
+
+                if (isManual) {
+                    const placaMan = limparPlaca(document.getElementById('epf-comp-man-placa')?.value);
+                    const transpMan = (document.getElementById('epf-comp-man-transporte')?.value || '').trim();
+                    const destinoMan = (document.getElementById('epf-comp-man-destino')?.value || '').trim().toUpperCase();
+                    const codcliMan = (document.getElementById('epf-comp-man-codcli')?.value || '').trim();
+                    const clienteMan = (document.getElementById('epf-comp-man-cliente')?.value || '').trim().toUpperCase();
+                    const nfMan = (document.getElementById('epf-comp-man-nf')?.value || '').trim();
+
+                    if (!placaMan) {
+                        document.getElementById('epf-comp-man-placa')?.focus();
+                        return alert("Digite a Placa do veículo.");
+                    }
+
+                    if (precisaNota && !nfMan) {
+                        if (!confirm(`Nenhuma NF foi informada para ${tipo}. Deseja importar mesmo sem NF?`)) return;
+                    }
+
+                    novoComplemento = {
+                        data: dataViagem,
+                        placa: placaMan,
+                        destino: destinoMan,
+                        transporte: transpMan,
+                        codcli: codcliMan,
+                        cliente: clienteMan,
+                        nf: nfMan,
+                        valor: valorNum,
+                        motivo: tipo,
+                        dataEnvio
+                    };
+                } else {
+                    if (rotaIdx === "" || !cacheRotasViagem[rotaIdx]) return alert("Selecione uma Placa / Viagem (ou escolha 'Digitar manualmente').");
+
+                    const checks = Array.from(document.querySelectorAll('#epf-comp-lista-notas .epf-nota-check:checked'));
+                    if (precisaNota && checks.length === 0) {
+                        if (!confirm(`Nenhuma nota foi marcada para ${tipo}. Deseja importar mesmo sem NF vinculada?`)) return;
+                    }
+
+                    const rota = cacheRotasViagem[rotaIdx];
+                    const placaEfetiva = limparPlaca(rota.troca) || limparPlaca(rota.placa);
+
+                    const nfs = checks.map(c => c.dataset.nf).filter(Boolean);
+                    const codclis = [...new Set(checks.map(c => c.dataset.codcli).filter(Boolean))];
+                    const clientes = [...new Set(checks.map(c => c.dataset.cliente).filter(Boolean))];
+
+                    novoComplemento = {
+                        data: dataViagem,
+                        placa: placaEfetiva,
+                        destino: String(rota.regiao || "").trim().toUpperCase(),
+                        transporte: String(rota.transporte || "").trim(),
+                        codcli: codclis.join(' / '),
+                        cliente: clientes.join(' / '),
+                        nf: nfs.join(' '),
+                        valor: valorNum,
+                        motivo: tipo,
+                        dataEnvio
+                    };
                 }
-
-                const rota = cacheRotasViagem[rotaIdx];
-                const placaEfetiva = limparPlaca(rota.troca) || limparPlaca(rota.placa);
-
-                const nfs = checks.map(c => c.dataset.nf).filter(Boolean);
-                const codclis = [...new Set(checks.map(c => c.dataset.codcli).filter(Boolean))];
-                const clientes = [...new Set(checks.map(c => c.dataset.cliente).filter(Boolean))];
-
-                const novoComplemento = {
-                    data: dataViagem,
-                    placa: placaEfetiva,
-                    destino: String(rota.regiao || "").trim().toUpperCase(),
-                    transporte: String(rota.transporte || "").trim(),
-                    codcli: codclis.join(' / '),
-                    cliente: clientes.join(' / '),
-                    nf: nfs.join(' '),
-                    valor: valorNum,
-                    motivo: tipo,
-                    dataEnvio
-                };
 
                 showLoader();
                 try {
