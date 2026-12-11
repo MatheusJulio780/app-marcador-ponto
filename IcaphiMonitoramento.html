@@ -9711,6 +9711,92 @@
         }
     }
 
+        /* ================= ALERTA DE CONTINUAÇÃO DE PERNOITE (CANHOTOS) ================= */
+    .can-badge-pernoite-next {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: rgba(245, 158, 11, 0.16);
+        color: #b45309;
+        border: 1px solid rgba(245, 158, 11, 0.42);
+        font-size: 11px;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+
+    body.dark-mode .can-badge-pernoite-next {
+        color: #fbbf24;
+    }
+
+    .can-pernoite-next-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 9px 13px;
+        margin-top: 8px;
+        border-radius: 8px;
+        background: rgba(245, 158, 11, 0.11);
+        border: 1px solid rgba(245, 158, 11, 0.42);
+        border-left: 4px solid #f59e0b;
+        font-size: 11.5px;
+        color: var(--text-main);
+    }
+
+    .can-pernoite-next-banner.is-info {
+        background: rgba(59, 130, 246, 0.08);
+        border-color: rgba(59, 130, 246, 0.35);
+        border-left-color: var(--accent);
+    }
+
+    .can-pernoite-next-banner.is-ok {
+        background: rgba(16, 185, 129, 0.09);
+        border-color: rgba(16, 185, 129, 0.35);
+        border-left-color: #10b981;
+    }
+
+    .can-pernoite-next-txt {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        line-height: 1.35;
+    }
+
+    .can-pernoite-next-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .can-btn-ir-dia-pernoite {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 10px;
+        border-radius: 6px;
+        border: none;
+        background: #d97706;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 800;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: filter 0.15s ease;
+    }
+
+    .can-btn-ir-dia-pernoite:hover {
+        filter: brightness(1.08);
+    }
+
+    .can-pernoite-next-banner.is-info .can-btn-ir-dia-pernoite {
+        background: var(--accent);
+    }
+
+
     </style>
 </head>
 
@@ -9812,7 +9898,7 @@
                 <div class="header-left">
                     <div class="header-icon-box"><i class="ph-bold ph-chart-bar"></i></div>
                     <div class="header-title-wrap">
-                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.14.6</span></h2>
+                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.14.7</span></h2>
                         <span class="header-subtitle">Acompanhamento de rotas e entregas em tempo real</span>
                     </div>
                 </div>
@@ -17981,24 +18067,23 @@
             }
         });
 
-        // ================= AUDITORIA AVANÇADA DE CANHOTOS (OBS + RESOLVIDO + PLANILHA DE COBRANÇA) =================
+                // ================= AUDITORIA AVANÇADA DE CANHOTOS (OBS + RESOLVIDO + PERNOITE + PLANILHA DE COBRANÇA) =================
         const COLECAO_AUDITORIA_CANHOTOS = "auditoria_canhotos";
 
         window._auditoriaCanhotosMap = {};
         window._auditoriaCanhotosCarregada = false;
         window._cacheAnualCanhotos = {};
-        window._auditoriaCanhotosAtual = { modo: 'dia', dataRef: '', anoRef: '', titulo: '', subtitulo: '', gruposPlaca: [] };
+        window._auditoriaCanhotosAtual = { modo: 'dia', dataRef: '', anoRef: '', placaFoco: '', titulo: '', subtitulo: '', gruposPlaca: [] };
         window._filtroPcAuditoria = 'todos';
-        window._canPlacasRecolhidas = true; // Sempre inicia com placas recolhidas
+        window._canPlacasRecolhidas = true;
         window._canMostrarResolvidos = false;
 
-        // Estado do Modal de Conferência de Planilha
         window._conferenciaPlanilhaCache = {
             nomeArquivo: '',
             itens: [],
-            modoPresenca: 'ENCONTRADAS', // 'ENCONTRADAS' | 'NAO_ENCONTRADAS'
-            anoFiltro: 'TODOS',          // 'TODOS' | '2026' | '2025' ...
-            filtroCat: 'TODOS'           // 'TODOS' | 'REGULARIZADO' | 'OCORRENCIA' | 'PENDENTE'
+            modoPresenca: 'ENCONTRADAS',
+            anoFiltro: 'TODOS',
+            filtroCat: 'TODOS'
         };
 
         function canNormalizarPlaca(p) {
@@ -18187,8 +18272,9 @@
             }
 
             const anoAnt = String(parseInt(ano, 10) - 1);
+            const anoProx = String(parseInt(ano, 10) + 1);
             const dataIniBusca = `${anoAnt}-12-15`;
-            const dataFimBusca = `${ano}-12-31`;
+            const dataFimBusca = `${anoProx}-01-10`;
 
             const [snapPaineis, snapNotas] = await Promise.all([
                 getDocs(query(collection(db, "painel_diario"), where(documentId(), ">=", dataIniBusca), where(documentId(), "<=", dataFimBusca))),
@@ -18229,7 +18315,6 @@
             return cacheObj;
         }
 
-        // Mantida por compatibilidade, mas não faz mais leitura pesada no carregamento da tela
         window.atualizarBotaoPendentesAnoCanhotos = (anoStr) => {
             const lbl = document.getElementById('lbl-canhotos-pendentes-ano');
             if (!lbl) return;
@@ -18237,7 +18322,10 @@
             lbl.textContent = `Pendências de ${ano}`;
         };
 
-        function resolverViagemSaidaDia(nota, dataEntrega, baseAnual) {
+        function resolverViagemSaidaDia(nota, dataEntrega, baseAnual, opcoes = {}) {
+            const modo = opcoes.modo || 'ano';
+            const dataLimite = (modo === 'dia' && opcoes.dataRef) ? opcoes.dataRef : '9999-12-31';
+
             const pNota = canNormalizarPlaca(nota.placa);
             const transpsNota = canExtrairTransps(nota.viagem || nota.transporte);
             const dataNfIso = canDataParaISO(nota.data || nota.data_nf);
@@ -18340,17 +18428,37 @@
                 return pn === placaAtiva || pn === placaOrig;
             });
 
+            const calcularStatusLista = (lista, statusPainelRef = '') => {
+                const qtd = lista.length;
+                const r = lista.filter(n => ['ENTREGUE', 'REALIZADA'].includes(trimUpper(n.status))).length;
+                const dv = lista.filter(n => ['DEVOLUÇÃO', 'DEVOLUCAO'].includes(trimUpper(n.status))).length;
+                const rn = lista.filter(n => trimUpper(n.status) === 'REENTREGA').length;
+                const sn = lista.filter(n => trimUpper(n.status) === 'SINISTRADA').length;
+                const pr = lista.filter(n => trimUpper(n.status).includes('PERNOITE')).length;
+                const pn = Math.max(0, qtd - r);
+
+                if (qtd > 0 && r === qtd) return 'VEÍCULO VAZIO';
+                if (qtd > 0 && (r + dv + rn + sn) === qtd) return 'FINALIZADO';
+                if (pr > 0) return 'PERNOITE';
+                if (lista.some(n => trimUpper(n.status) === 'DESCARREGANDO')) return 'DESCARREGANDO';
+                if (lista.some(n => trimUpper(n.status) === 'AGUARDANDO')) return 'AGUARDANDO NO CLIENTE';
+                if (lista.some(n => trimUpper(n.status) === 'TRAFEGANDO')) return 'TRAFEGANDO';
+                if (trimUpper(statusPainelRef) === 'PARADA') return 'PARADA';
+                if (pn <= 10 && qtd > 0) return 'PRÓXIMO DE TERMINAR';
+                return 'EM ROTA';
+            };
+
             const mapaNfsViagem = new Map();
             filtrarNfsDaViagem(baseAnual.notas[dataSaida] || []).forEach(n => {
                 const k = cleanNF(n.nf);
                 if (k) mapaNfsViagem.set(k, { ...n });
             });
 
-            const datasPosteriores = Object.keys(baseAnual.notas)
-                .filter(dt => dt > dataSaida)
+            const datasAteLimite = Object.keys(baseAnual.notas)
+                .filter(dt => dt > dataSaida && dt <= dataLimite)
                 .sort((a, b) => a.localeCompare(b));
 
-            datasPosteriores.forEach(dt => {
+            datasAteLimite.forEach(dt => {
                 (baseAnual.notas[dt] || []).forEach(nSeg => {
                     const k = cleanNF(nSeg.nf);
                     if (!k || !mapaNfsViagem.has(k)) return;
@@ -18376,9 +18484,6 @@
             const notasViagem = Array.from(mapaNfsViagem.values());
             const qtdNf = notasViagem.length;
             const real = notasViagem.filter(n => ['ENTREGUE', 'REALIZADA'].includes(trimUpper(n.status))).length;
-            const dev = notasViagem.filter(n => ['DEVOLUÇÃO', 'DEVOLUCAO'].includes(trimUpper(n.status))).length;
-            const reen = notasViagem.filter(n => trimUpper(n.status) === 'REENTREGA').length;
-            const sin = notasViagem.filter(n => trimUpper(n.status) === 'SINISTRADA').length;
             const pern = notasViagem.filter(n => trimUpper(n.status).includes('PERNOITE')).length;
             const pen = Math.max(0, qtdNf - real);
 
@@ -18388,16 +18493,51 @@
 
             const notasComAss = notasViagem.filter(n => trimUpper(n.app) === 'ASSINATURA' || excecoesApp.includes(trimUpper(n.status))).length;
             const cemPorcento = (qtdNf > 0 && notasComAss === qtdNf) ? '✅' : '❌';
+            const stRota = calcularStatusLista(notasViagem, rotaSaida?.status || '');
 
-            let stRota = 'EM ROTA';
-            if (qtdNf > 0 && real === qtdNf) stRota = 'VEÍCULO VAZIO';
-            else if (qtdNf > 0 && (real + dev + reen + sin) === qtdNf) stRota = 'FINALIZADO';
-            else if (pern > 0) stRota = 'PERNOITE';
-            else if (notasViagem.some(n => trimUpper(n.status) === 'DESCARREGANDO')) stRota = 'DESCARREGANDO';
-            else if (notasViagem.some(n => trimUpper(n.status) === 'AGUARDANDO')) stRota = 'AGUARDANDO NO CLIENTE';
-            else if (notasViagem.some(n => trimUpper(n.status) === 'TRAFEGANDO')) stRota = 'TRAFEGANDO';
-            else if (trimUpper(rotaSaida?.status) === 'PARADA') stRota = 'PARADA';
-            else if (pen <= 10 && qtdNf > 0) stRota = 'PRÓXIMO DE TERMINAR';
+            const pernoiteDiasFuturos = [];
+            const pernoiteDiasAnteriores = [];
+
+            if (modo === 'dia' && opcoes.dataRef) {
+                const nfsViagemSet = new Set(mapaNfsViagem.keys());
+
+                const datasAposLimite = Object.keys(baseAnual.notas)
+                    .filter(dt => dt > dataLimite)
+                    .sort((a, b) => a.localeCompare(b));
+
+                datasAposLimite.forEach(dt => {
+                    const notasFuturasTrip = (baseAnual.notas[dt] || []).filter(nSeg => {
+                        if (trimUpper(nSeg.status) === 'NÃO EMBARCADA') return false;
+                        const k = cleanNF(nSeg.nf);
+                        return k && nfsViagemSet.has(k);
+                    });
+                    if (notasFuturasTrip.length === 0) return;
+
+                    pernoiteDiasFuturos.push({
+                        data: dt,
+                        qtdNotasDia: notasFuturasTrip.length,
+                        statusDia: calcularStatusLista(notasFuturasTrip),
+                        notasSemAnexoBruto: notasFuturasTrip.filter(nSeg => canIsEntregaSemAnexoBruto(nSeg))
+                    });
+                });
+
+                const datasAntesLimite = Object.keys(baseAnual.notas)
+                    .filter(dt => dt >= dataSaida && dt < dataLimite)
+                    .sort((a, b) => a.localeCompare(b));
+
+                datasAntesLimite.forEach(dt => {
+                    const notasAntSemAnexo = (baseAnual.notas[dt] || []).filter(nAnt => {
+                        const k = cleanNF(nAnt.nf);
+                        return k && nfsViagemSet.has(k) && canIsEntregaSemAnexoBruto(nAnt);
+                    });
+                    if (notasAntSemAnexo.length > 0) {
+                        pernoiteDiasAnteriores.push({
+                            data: dt,
+                            notasSemAnexoBruto: notasAntSemAnexo
+                        });
+                    }
+                });
+            }
 
             const transporteTxt = String(rotaSaida?.transporte || nota.viagem || nota.transporte || '').trim() || '—';
 
@@ -18417,19 +18557,22 @@
                 stRota,
                 pen,
                 real,
+                pern,
                 percentApp,
                 cemPorcento,
                 pcRealizada,
-                pcConferente
+                pcConferente,
+                pernoiteDiasFuturos,
+                pernoiteDiasAnteriores
             };
         }
 
-        function montarGruposAuditoriaPorPlaca(listaNotasBrutas, baseAnual) {
+        function montarGruposAuditoriaPorPlaca(listaNotasBrutas, baseAnual, opcoes = {}) {
             const mapaPlacas = new Map();
 
             listaNotasBrutas.forEach(nota => {
                 const dataEntrega = nota._dataEntrega || canDataParaISO(nota.data) || '';
-                const info = resolverViagemSaidaDia(nota, dataEntrega, baseAnual);
+                const info = resolverViagemSaidaDia(nota, dataEntrega, baseAnual, opcoes);
                 const placaKey = info.placaAgrupamento;
 
                 if (!mapaPlacas.has(placaKey)) {
@@ -18500,6 +18643,8 @@
             const termo = (document.getElementById('can-aud-busca')?.value || '').toLowerCase().trim();
             const filtroPc = window._filtroPcAuditoria || 'todos';
             const mostrarResolvidos = Boolean(window._canMostrarResolvidos);
+            const modoAtual = window._auditoriaCanhotosAtual.modo || 'dia';
+            const placaFoco = canNormalizarPlaca(window._auditoriaCanhotosAtual.placaFoco || '');
             const grupos = window._auditoriaCanhotosAtual.gruposPlaca || [];
 
             let totalResolvidosNoEscopo = 0;
@@ -18543,10 +18688,24 @@
 
                 let pendGrupo = 0;
                 let resGrupo = 0;
-                viagensVisiveis.forEach(v => v.notasVisiveis.forEach(n => {
-                    if (window._auditoriaCanhotosMap[cleanNF(n.nf)]?.resolvido) resGrupo++;
-                    else pendGrupo++;
-                }));
+                let extraPernoiteGrupo = 0;
+                const datasFuturasGrupo = new Set();
+
+                viagensVisiveis.forEach(v => {
+                    v.notasVisiveis.forEach(n => {
+                        if (window._auditoriaCanhotosMap[cleanNF(n.nf)]?.resolvido) resGrupo++;
+                        else pendGrupo++;
+                    });
+                    if (modoAtual === 'dia') {
+                        (v.info.pernoiteDiasFuturos || []).forEach(df => {
+                            const qtdFut = (df.notasSemAnexoBruto || []).filter(n => window.isCanhotoPendenteReal(n)).length;
+                            if (qtdFut > 0) {
+                                extraPernoiteGrupo += qtdFut;
+                                datasFuturasGrupo.add(df.data);
+                            }
+                        });
+                    }
+                });
 
                 totalPlacasVisiveis++;
                 totalViagensVisiveis += viagensVisiveis.length;
@@ -18566,12 +18725,84 @@
 
                     const badgePernoite = tevePernoite
                         ? `<span class="can-tag can-tag-pernoite"><i class="ph-bold ph-moon-stars"></i> Pernoite (${canEscHtml(datasEntregaBR)})</span>`
-                        : '';
+                        : (modoAtual === 'dia' && info.pern > 0
+                            ? `<span class="can-tag can-tag-pernoite"><i class="ph-bold ph-moon-stars"></i> Seguiu em Pernoite (${info.pern} NFs)</span>`
+                            : '');
 
                     const corApp = info.percentApp >= 100 ? '#10b981' : (info.percentApp >= 50 ? '#d97706' : '#ef4444');
                     const pillStRota = typeof getStRotaPill === 'function' ? getStRotaPill(info.stRota) : `<b>${canEscHtml(info.stRota)}</b>`;
 
-                    // Monta apenas os campos preenchidos (omite TROCA vazia, CONT./AJUDANTE vazios)
+                    let bannerPernoiteHtml = '';
+                    if (modoAtual === 'dia') {
+                        const futurosComPend = (info.pernoiteDiasFuturos || [])
+                            .map(df => ({
+                                ...df,
+                                qtdPendReal: (df.notasSemAnexoBruto || []).filter(n => window.isCanhotoPendenteReal(n)).length
+                            }))
+                            .filter(df => df.qtdPendReal > 0);
+
+                        if (futurosComPend.length > 0) {
+                            const somaFut = futurosComPend.reduce((acc, df) => acc + df.qtdPendReal, 0);
+                            const totalViagemPend = nfsApenasPendentes.length + somaFut;
+                            const detalheDias = futurosComPend
+                                .map(df => `<b>+${df.qtdPendReal}</b> em <b>${formatarDataBR(df.data)}</b> (${canEscHtml(df.statusDia)})`)
+                                .join(' • ');
+                            const botoesIr = futurosComPend.map(df => `
+                                <button type="button" class="can-btn-ir-dia-pernoite" onclick="window.abrirDetalhesCanhotos('${df.data}', '${canEscHtml(grupo.placaKey)}')">
+                                    Ver ${formatarDataBR(df.data)} (${df.qtdPendReal}) <i class="ph-bold ph-arrow-right"></i>
+                                </button>
+                            `).join('');
+
+                            bannerPernoiteHtml += `
+                                <div class="can-pernoite-next-banner">
+                                    <div class="can-pernoite-next-txt">
+                                        <i class="ph-fill ph-moon-stars" style="color: #d97706; font-size: 16px; flex-shrink: 0;"></i>
+                                        <span><strong>Continuação em Pernoite:</strong> ${detalheDias} — Total da viagem: <strong>${totalViagemPend} pendentes</strong></span>
+                                    </div>
+                                    <div class="can-pernoite-next-actions">${botoesIr}</div>
+                                </div>
+                            `;
+                        } else if (info.pern > 0 && (info.pernoiteDiasFuturos || []).length > 0) {
+                            const ultFut = info.pernoiteDiasFuturos[info.pernoiteDiasFuturos.length - 1];
+                            bannerPernoiteHtml += `
+                                <div class="can-pernoite-next-banner is-ok">
+                                    <div class="can-pernoite-next-txt">
+                                        <i class="ph-fill ph-check-circle" style="color: #10b981; font-size: 16px; flex-shrink: 0;"></i>
+                                        <span><strong>Pernoite em ${formatarDataBR(ultFut.data)} (${canEscHtml(ultFut.statusDia)}):</strong> sem canhotos pendentes adicionais nos próximos dias.</span>
+                                    </div>
+                                </div>
+                            `;
+                        }
+
+                        const anterioresComPend = (info.pernoiteDiasAnteriores || [])
+                            .map(da => ({
+                                ...da,
+                                qtdPendReal: (da.notasSemAnexoBruto || []).filter(n => window.isCanhotoPendenteReal(n)).length
+                            }))
+                            .filter(da => da.qtdPendReal > 0);
+
+                        if (anterioresComPend.length > 0) {
+                            const detalheAnt = anterioresComPend
+                                .map(da => `<b>${da.qtdPendReal} pendente(s)</b> em <b>${formatarDataBR(da.data)}</b>`)
+                                .join(' • ');
+                            const botoesAnt = anterioresComPend.map(da => `
+                                <button type="button" class="can-btn-ir-dia-pernoite" onclick="window.abrirDetalhesCanhotos('${da.data}', '${canEscHtml(grupo.placaKey)}')">
+                                    Ver ${formatarDataBR(da.data)} (${da.qtdPendReal}) <i class="ph-bold ph-arrow-right"></i>
+                                </button>
+                            `).join('');
+
+                            bannerPernoiteHtml += `
+                                <div class="can-pernoite-next-banner is-info">
+                                    <div class="can-pernoite-next-txt">
+                                        <i class="ph-fill ph-calendar-blank" style="color: var(--accent); font-size: 16px; flex-shrink: 0;"></i>
+                                        <span><strong>Saída Dia desta viagem:</strong> também há ${detalheAnt}</span>
+                                    </div>
+                                    <div class="can-pernoite-next-actions">${botoesAnt}</div>
+                                </div>
+                            `;
+                        }
+                    }
+
                     const camposPainel = [
                         `<div class="can-kv"><span class="can-kv-lbl">PLACA</span><span class="can-kv-val" style="color: var(--accent); font-weight: 900;">${canEscHtml(info.placa)}</span></div>`,
                         info.troca ? `<div class="can-kv"><span class="can-kv-lbl">TROCA</span><span class="can-kv-val" style="color: var(--warning); font-weight: 900;">${canEscHtml(info.troca)}</span></div>` : '',
@@ -18647,6 +18878,8 @@
                                     <span class="can-metric-pill"><span class="lbl">100%</span> <b>${info.cemPorcento}</b></span>
                                     <span class="can-metric-pill" style="margin-left: auto; border-color: rgba(239,68,68,0.35); color: var(--danger);"><span class="lbl" style="color: var(--danger);">PENDENTES</span> <b>${nfsApenasPendentes.length}</b></span>
                                 </div>
+
+                                ${bannerPernoiteHtml}
                             </div>
 
                             <div class="can-nf-table-wrap">
@@ -18670,11 +18903,16 @@
                     `;
                 }).join('');
 
-                // Se houver busca ativa, abre para mostrar os resultados; caso contrário respeita _canPlacasRecolhidas (recluso por padrão)
-                const ficarRecolhido = termo ? false : window._canPlacasRecolhidas;
+                const isPlacaFocada = placaFoco && canNormalizarPlaca(grupo.placaKey) === placaFoco;
+                const ficarRecolhido = (termo || isPlacaFocada) ? false : window._canPlacasRecolhidas;
+
+                const datasFuturasLabel = Array.from(datasFuturasGrupo)
+                    .sort()
+                    .map(d => formatarDataBR(d).slice(0, 5))
+                    .join(', ');
 
                 html += `
-                    <div class="can-placa-card ${ficarRecolhido ? 'collapsed' : ''}">
+                    <div class="can-placa-card ${ficarRecolhido ? 'collapsed' : ''}" data-can-placa="${canEscHtml(grupo.placaKey)}">
                         <div class="can-placa-head" onclick="this.parentElement.classList.toggle('collapsed')">
                             <div class="can-placa-head-left">
                                 <span class="can-placa-pill">${canEscHtml(grupo.placaKey)}</span>
@@ -18683,6 +18921,7 @@
                             <div class="can-placa-head-right">
                                 <span class="can-badge-viagens">${viagensVisiveis.length} viagem${viagensVisiveis.length > 1 ? 'ns' : ''}</span>
                                 ${pendGrupo > 0 ? `<span class="can-badge-pend">${pendGrupo} pendente${pendGrupo > 1 ? 's' : ''}</span>` : ''}
+                                ${extraPernoiteGrupo > 0 ? `<span class="can-badge-pernoite-next" title="Esta placa seguiu em pernoite com mais ${extraPernoiteGrupo} canhoto(s) pendente(s) em ${datasFuturasLabel}"><i class="ph-fill ph-moon-stars"></i> +${extraPernoiteGrupo} em ${canEscHtml(datasFuturasLabel)}</span>` : ''}
                                 ${resGrupo > 0 ? `<span class="can-app-badge ok">${resGrupo} resolvido${resGrupo > 1 ? 's' : ''}</span>` : ''}
                                 <i class="ph-bold ph-caret-down can-placa-caret"></i>
                             </div>
@@ -18698,6 +18937,11 @@
                 rodapeEl.textContent = `Exibindo ${totalNfsPendentesVisiveis} pendente(s)${totalNfsResolvidasVisiveis > 0 ? ` + ${totalNfsResolvidasVisiveis} resolvido(s)` : ''} em ${totalViagensVisiveis} viagem(ns) • ${totalPlacasVisiveis} placa(s)`;
             }
             atualizarBotaoExpandirPlacasUI();
+
+            if (placaFoco) {
+                const cardAlvo = listaEl.querySelector(`.can-placa-card[data-can-placa="${placaFoco}"]`);
+                if (cardAlvo) setTimeout(() => cardAlvo.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+            }
         }
 
         window.copiarNfsCanhoto = async (btn, texto) => {
@@ -18728,8 +18972,8 @@
             atualizarBotaoExpandirPlacasUI();
         };
 
-        // 1. VER NOTAS DE UM DIA (PLACAS RECLUSAS POR PADRÃO)
-        window.abrirDetalhesCanhotos = async (dataStr) => {
+        // 1. VER NOTAS DE UM DIA (RESPEITA STATUS REAL DO DIA + ALERTA DE PERNOITE NO PRÓXIMO DIA)
+        window.abrirDetalhesCanhotos = async (dataStr, placaFoco = '') => {
             showLoader();
             try {
                 const ano = String(dataStr).substring(0, 4);
@@ -18743,13 +18987,14 @@
                     return alert("Nenhuma nota sem anexo registrada neste dia.");
                 }
 
-                const grupos = montarGruposAuditoriaPorPlaca(notasDoDiaBruto, baseAnual);
+                const grupos = montarGruposAuditoriaPorPlaca(notasDoDiaBruto, baseAnual, { modo: 'dia', dataRef: dataStr });
                 const qtdPendReais = notasDoDiaBruto.filter(n => window.isCanhotoPendenteReal(n)).length;
 
                 window._auditoriaCanhotosAtual = {
                     modo: 'dia',
                     dataRef: dataStr,
                     anoRef: ano,
+                    placaFoco: placaFoco || '',
                     titulo: `Canhotos Sem Anexo — ${formatarDataBR(dataStr)}`,
                     subtitulo: `${qtdPendReais} pendente(s) em ${grupos.length} placa(s) • Clique na placa para expandir`,
                     gruposPlaca: grupos
@@ -18759,7 +19004,7 @@
                 document.getElementById('can-aud-subtitulo').textContent = window._auditoriaCanhotosAtual.subtitulo;
                 document.getElementById('can-aud-busca').value = '';
                 window._filtroPcAuditoria = 'todos';
-                window._canPlacasRecolhidas = true; // Recluso por padrão
+                window._canPlacasRecolhidas = true;
                 window._canMostrarResolvidos = false;
                 document.getElementById('btn-can-mostrar-resolvidos')?.classList.remove('active');
                 window.setFiltroPcAuditoria('todos');
@@ -18788,12 +19033,13 @@
                     return alert(`✅ Nenhum canhoto pendente encontrado no ano de ${ano}.`);
                 }
 
-                const grupos = montarGruposAuditoriaPorPlaca(baseAnual.pendentesAnoBruto, baseAnual);
+                const grupos = montarGruposAuditoriaPorPlaca(baseAnual.pendentesAnoBruto, baseAnual, { modo: 'ano', dataRef: '' });
 
                 window._auditoriaCanhotosAtual = {
                     modo: 'ano',
                     dataRef: '',
                     anoRef: ano,
+                    placaFoco: '',
                     titulo: `Todos os Canhotos Pendentes de ${ano}`,
                     subtitulo: `${total} pendência(s) ativa(s) em ${grupos.length} placa(s) • Clique na placa para expandir`,
                     gruposPlaca: grupos
@@ -18803,7 +19049,7 @@
                 document.getElementById('can-aud-subtitulo').textContent = window._auditoriaCanhotosAtual.subtitulo;
                 document.getElementById('can-aud-busca').value = '';
                 window._filtroPcAuditoria = 'todos';
-                window._canPlacasRecolhidas = true; // Recluso por padrão
+                window._canPlacasRecolhidas = true;
                 window._canMostrarResolvidos = false;
                 document.getElementById('btn-can-mostrar-resolvidos')?.classList.remove('active');
                 window.setFiltroPcAuditoria('todos');
@@ -18817,7 +19063,7 @@
             }
         };
 
-        // ================= 3. CONFERÊNCIA DE PLANILHA DE COBRANÇA (POR ANO + ENCONTRADAS/NÃO ENCONTRADAS + FILTRO EXCEL + EXCELJS) =================
+        // ================= 3. CONFERÊNCIA DE PLANILHA DE COBRANÇA =================
         window.abrirSeletorPlanilhaCanhotos = () => {
             const inp = document.getElementById('input-planilha-cobranca-canhotos');
             if (!inp) return;
@@ -18842,8 +19088,6 @@
             return 'PENDENTE';
         }
 
-
-        // Retorna os itens filtrados por Presença + Ano + KPI + busca (ignorando opcionalmente 1 coluna para montar opções do filtro Excel)
         function obterItensBaseConferencia(ignorarColuna = null) {
             const cache = window._conferenciaPlanilhaCache;
             const itens = cache.itens || [];
@@ -18854,23 +19098,16 @@
             const filtrosCol = window._canhotosColFilters.conferencia || {};
 
             return itens.filter(it => {
-                // 1. Presença (Encontradas x Não Encontradas)
                 if (modoPres === 'ENCONTRADAS' && !it.encontradaNoSistema) return false;
                 if (modoPres === 'NAO_ENCONTRADAS' && it.encontradaNoSistema) return false;
-
-                // 2. Ano
                 if (anoF !== 'TODOS' && String(it.ano) !== String(anoF)) return false;
-
-                // 3. KPI (só aplica em Encontradas)
                 if (modoPres === 'ENCONTRADAS' && cat !== 'TODOS' && it.categoria !== cat) return false;
 
-                // 4. Busca livre
                 if (termo) {
                     const alvo = `${it.ano} ${it.nfKey} ${it.transpPlanilha} ${it.placaFinal} ${it.motorista} ${it.cliente} ${it.ultimoStatus} ${it.ultimoApp} ${it.obsAuditoria} ${it.obsOperacao}`.toLowerCase();
                     if (!alvo.includes(termo)) return false;
                 }
 
-                // 5. Filtros Excel por coluna
                 for (const [col, setVals] of Object.entries(filtrosCol)) {
                     if (col === ignorarColuna) continue;
                     if (!setVals.has(obterValorFiltroConferencia(it, col))) return false;
@@ -18885,7 +19122,6 @@
             const encontradasAll = todos.filter(i => i.encontradaNoSistema);
             const naoEncontradasAll = todos.filter(i => !i.encontradaNoSistema);
 
-            // Contadores dos botões Encontradas / Não Encontradas
             const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
             setTxt('can-conf-qtd-encontradas', encontradasAll.length);
             setTxt('can-conf-qtd-nao-encontradas', naoEncontradasAll.length);
@@ -18893,7 +19129,6 @@
             document.getElementById('btn-conf-encontradas')?.classList.toggle('active', cache.modoPresenca === 'ENCONTRADAS');
             document.getElementById('btn-conf-nao-encontradas')?.classList.toggle('active', cache.modoPresenca === 'NAO_ENCONTRADAS');
 
-            // Monta abas de Ano baseadas no modo de presença atual
             const basePresenca = cache.modoPresenca === 'ENCONTRADAS' ? encontradasAll : naoEncontradasAll;
             const contagemAnos = {};
             basePresenca.forEach(it => {
@@ -18919,7 +19154,6 @@
                     `).join('');
             }
 
-            // Mostra KPIs apenas no modo Encontradas (filtrados pelo Ano selecionado)
             const kpisBar = document.getElementById('can-conf-kpis-bar');
             if (kpisBar) kpisBar.style.display = cache.modoPresenca === 'ENCONTRADAS' ? 'grid' : 'none';
 
@@ -18969,7 +19203,6 @@
             const filtrados = obterItensBaseConferencia(null);
             atualizarIconesFiltroCanhotos('conferencia');
 
-            // Ordena por Ano decrescente e depois Data Fat. decrescente
             filtrados.sort((a, b) => {
                 const cmpAno = String(b.ano || '').localeCompare(String(a.ano || ''));
                 if (cmpAno !== 0) return cmpAno;
@@ -19018,7 +19251,6 @@
                         badgeAnexo = `<span class="can-app-badge bad">SEM ANEXO</span>`;
                     }
 
-
                     const statusHtml = it.encontradaNoSistema
                         ? (typeof getStRotaPill === 'function' ? getStRotaPill(it.ultimoStatus || 'EM ROTA') : canEscHtml(it.ultimoStatus || 'EM ROTA'))
                         : `<span class="can-app-badge muted">NÃO ENCONTRADA</span>`;
@@ -19064,7 +19296,6 @@
             }
         };
 
-        // ================= EXPORTAÇÃO EXECUTIVA DA CONFERÊNCIA (EXCELJS + LOGO ICAPHI + CORES DE STATUS + ABAS POR ANO) =================
         async function garantirExcelJSCanhotos() {
             if (window.ExcelJS) return window.ExcelJS;
             await new Promise((resolve, reject) => {
@@ -19094,20 +19325,19 @@
 
         function coresExcelAnexo(anexoTxt) {
             const a = trimUpper(anexoTxt || '');
-            if (!a) return { bg: null, txt: null }; // Vazio (ocorrências / não encontradas): mantém cor normal da linha
+            if (!a) return { bg: null, txt: null };
             if (a === 'RESOLVIDO' || a === 'FOTO' || a === 'ANEXADO') return { bg: 'FFDCFCE7', txt: 'FF166534' };
             if (a === 'ASSINATURA') return { bg: 'FFE0E7FF', txt: 'FF3730A3' };
-            if (a === 'SEM ANEXO') return { bg: null, txt: 'FF64748B' }; // Sem fundo vermelho
+            if (a === 'SEM ANEXO') return { bg: null, txt: 'FF64748B' };
             return { bg: null, txt: null };
         }
 
         function coresExcelSituacao(cat) {
             if (cat === 'REGULARIZADO') return { bg: 'FFDCFCE7', txt: 'FF166534', label: 'COM ANEXO / RESOLVIDO' };
-            if (cat === 'OCORRENCIA') return { bg: null, txt: null, label: '' }; // Vazio na planilha para ocorrências
+            if (cat === 'OCORRENCIA') return { bg: null, txt: null, label: '' };
             if (cat === 'PENDENTE') return { bg: 'FFFEE2E2', txt: 'FFB91C1C', label: 'PENDENTE SEM ANEXO' };
             return { bg: 'FFF1F5F9', txt: 'FF475569', label: 'NÃO ENCONTRADA NO SISTEMA' };
         }
-
 
         function paraDataExcelCanhotos(iso) {
             if (!iso || !/^\d{4}-\d{2}-\d{2}/.test(iso)) return '';
@@ -19162,7 +19392,6 @@
 
                     colunas.forEach((c, i) => { ws.getColumn(i + 1).width = c.width; });
 
-                    // Barra superior institucional
                     ws.getRow(1).height = 7;
                     ws.mergeCells(1, 1, 1, numCols);
                     ws.getCell(1, 1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: corTopoHex } };
@@ -19180,7 +19409,6 @@
                         }
                     }
 
-                    // Logo Icaphi (A2:B4)
                     ws.mergeCells(2, 1, 4, 2);
                     if (logoImageId !== null) {
                         ws.addImage(logoImageId, { tl: { col: 0.12, row: 1.18 }, ext: { width: 152, height: 50 } });
@@ -19191,7 +19419,6 @@
                         cLogo.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
                     }
 
-                    // Título e subtítulo (C2:G4)
                     ws.mergeCells(2, 3, 3, 7);
                     const cTit = ws.getCell(2, 3);
                     cTit.value = tituloAba;
@@ -19204,7 +19431,6 @@
                     cSub.font = { name: 'Calibri', size: 9.5, italic: true, color: { argb: 'FF64748B' } };
                     cSub.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
 
-                    // 4 KPIs no topo (H, I, J, K:L)
                     const qtdTotal = listaItens.length;
                     const qtdOk = listaItens.filter(x => x.categoria === 'REGULARIZADO').length;
                     const qtdOcor = listaItens.filter(x => x.categoria === 'OCORRENCIA').length;
@@ -19243,7 +19469,6 @@
                     desenharKpi(10, 10, 'OCORRÊNCIAS', qtdOcor, 'FFFFF7ED', 'FF9A3412');
                     desenharKpi(11, 12, 'PENDENTES REAIS', qtdPend, 'FFFEF2F2', 'FFB91C1C');
 
-                    // Cabeçalho da Tabela (Linha 6)
                     const hRow = ws.getRow(6);
                     hRow.height = 28;
                     colunas.forEach((colDef, idx) => {
@@ -19260,8 +19485,7 @@
                         };
                     });
 
-                    // Linhas de dados
-                                        listaItens.forEach((it, idx) => {
+                    listaItens.forEach((it, idx) => {
                         const row = ws.getRow(7 + idx);
                         row.height = 21;
                         const isPar = idx % 2 === 1;
@@ -19330,7 +19554,6 @@
                     ws.autoFilter = { from: { row: 6, column: 1 }, to: { row: 6, column: numCols } };
                 };
 
-                // Gera uma aba por Ano para as Encontradas + 1 aba dedicada para Não Encontradas
                 const encontradas = itens.filter(i => i.encontradaNoSistema);
                 const naoEncontradas = itens.filter(i => !i.encontradaNoSistema);
                 const anosUnicos = [...new Set(encontradas.map(i => String(i.ano || 'Sem Ano')))].sort((a, b) => b.localeCompare(a));
@@ -19485,11 +19708,9 @@
                             const anterior = ultimaPosicaoPorNf[k];
                             const isNaoEmbarcada = (s) => s === 'NÃO EMBARCADA' || s === 'NAO EMBARCADA';
 
-                            // Só impede 'NÃO EMBARCADA' de sobrescrever outro status válido NO MESMO DIA
                             if (anterior && anterior.dataOp === dataOp && isNaoEmbarcada(stNovo) && !isNaoEmbarcada(trimUpper(anterior.status))) {
                                 return;
                             }
-
 
                             ultimaPosicaoPorNf[k] = {
                                 dataOp,
@@ -19535,7 +19756,7 @@
                     window._conferenciaPlanilhaCache = {
                         nomeArquivo: file.name,
                         itens: resultado,
-                        modoPresenca: 'ENCONTRADAS', // Inicia mostrando apenas Encontradas
+                        modoPresenca: 'ENCONTRADAS',
                         anoFiltro: 'TODOS',
                         filtroCat: 'TODOS'
                     };
@@ -19559,7 +19780,6 @@
             reader.readAsArrayBuffer(file);
         });
 
-        // Ao abrir a aba Canhotos, carrega apenas o mês atual (rápido, sem consulta anual automática)
         document.querySelector('a.menu-item[data-target="view-canhotos"]')?.addEventListener('click', () => {
             const inpMes = document.getElementById('canhotos-month-select');
             const hoje = new Date();
@@ -19579,11 +19799,10 @@
 
             try {
                 const limiteDataStr = `${mesSelecionadoStr}-01`;
-
                 await window.carregarMapaAuditoriaCanhotos(false);
 
                 const q = query(
-                    collection(db, "notas_fiscais_diario"), 
+                    collection(db, "notas_fiscais_diario"),
                     where(documentId(), "<", limiteDataStr)
                 );
                 const snap = await getDocs(q);
@@ -19594,8 +19813,6 @@
                 snap.forEach(docSnap => {
                     const dataStr = docSnap.id;
                     const notas = docSnap.data().notas || [];
-
-                    // Filtra notas entregues sem anexo válido e não marcadas como resolvidas
                     let pendentes = notas.filter(n => window.isCanhotoPendenteReal(n));
 
                     if (pendentes.length > 0) {
@@ -19610,29 +19827,22 @@
                 } else {
                     banner.style.display = 'none';
                 }
-
             } catch (e) {
                 console.error("Erro ao verificar canhotos anteriores:", e);
                 banner.style.display = 'none';
             }
         };
 
-
         // ================= MODAL DE PENDÊNCIAS ANTERIORES (AGRUPADO POR MÊS) =================
         window.abrirModalPendenciasCanhotosAnteriores = function() {
             const container = document.getElementById('conteudo-modal-pendencias-canhotos-anteriores');
             const dados = window._pendenciasCanhotosAnterioresCache || {};
-            
-            // Objeto para acumular por mês (ex: { "2026-10": 12, "2026-09": 5 })
             const resumoPorMes = {};
 
             Object.keys(dados).forEach(dataStr => {
-                const mesAno = dataStr.substring(0, 7); // Pega apenas "AAAA-MM"
+                const mesAno = dataStr.substring(0, 7);
                 const qtdPendentes = dados[dataStr].length;
-
-                if (!resumoPorMes[mesAno]) {
-                    resumoPorMes[mesAno] = 0;
-                }
+                if (!resumoPorMes[mesAno]) resumoPorMes[mesAno] = 0;
                 resumoPorMes[mesAno] += qtdPendentes;
             });
 
@@ -19642,11 +19852,8 @@
                 container.innerHTML = `<div style="text-align: center; color: var(--text-muted); padding: 20px;">Nenhuma pendência encontrada em meses anteriores.</div>`;
             } else {
                 let html = '';
-                // Ordena os meses do mais recente para o mais antigo ou vice-versa
                 meses.sort().reverse().forEach(mesAno => {
                     const quantidade = resumoPorMes[mesAno];
-                    
-                    // Formata visualmente o mês (ex: "2026-11" vira "Novembro de 2026" ou mantém o formato padrão limpo)
                     html += `
                         <div style="background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; display: flex; justify-content: space-between; align-items: center;">
                             <div style="display: flex; align-items: center; gap: 12px;">
@@ -19671,6 +19878,7 @@
 
             document.getElementById('modal-pendencias-canhotos-anteriores').style.display = 'flex';
         };
+
 
         // ================= MOTOR DE MAPA LOGÍSTICO (SINGLE & MULTI-PINS) =================
         window._leafletMapInstance = null;
@@ -23645,22 +23853,235 @@
             paddingBottom: function (i, node) { return 4; }
         };
 
-        // ================= CONTROLADOR DE PREVIEW DE PDF (LIMPO E SEM BARRA NATIVA) =================
+        // ================= AUTO-TRIM: REMOVE O ESPAÇO BRANCO EXCEDENTE DO CANVAS DO PDF =================
+        window.recortarEspacoBrancoCanvas = (canvasOrigem, opcoes = {}) => {
+            if (!canvasOrigem || !canvasOrigem.width || !canvasOrigem.height) return canvasOrigem;
+
+            const {
+                limiarBranco = 248,       // Pixels com R, G e B >= 248 são considerados fundo branco
+                margemMinimaPx = 24,      // Respiro mínimo inferior em pixels
+                cortarLados = false       // false mantém as margens laterais originais do A4 (mais limpo)
+            } = opcoes;
+
+            const w = canvasOrigem.width;
+            const h = canvasOrigem.height;
+            const ctx = canvasOrigem.getContext('2d', { willReadFrequently: true });
+            const data = ctx.getImageData(0, 0, w, h).data;
+
+            const temConteudo = (x, y) => {
+                const i = (y * w + x) * 4;
+                if (data[i + 3] < 15) return false;
+                return data[i] < limiarBranco || data[i + 1] < limiarBranco || data[i + 2] < limiarBranco;
+            };
+
+            // 1. Acha a última linha com conteúdo (de baixo para cima)
+            let bottom = -1;
+            for (let y = h - 1; y >= 0; y--) {
+                for (let x = 0; x < w; x++) {
+                    if (temConteudo(x, y)) { bottom = y; break; }
+                }
+                if (bottom !== -1) break;
+            }
+            if (bottom === -1) return canvasOrigem; // Página em branco: não corta
+
+            // 2. Acha a primeira linha com conteúdo (para espelhar a margem superior na base)
+            let top = 0;
+            for (let y = 0; y <= bottom; y++) {
+                let achou = false;
+                for (let x = 0; x < w; x++) {
+                    if (temConteudo(x, y)) { top = y; achou = true; break; }
+                }
+                if (achou) break;
+            }
+
+            let left = 0;
+            let right = w - 1;
+
+            if (cortarLados) {
+                for (let x = 0; x < w; x++) {
+                    let achou = false;
+                    for (let y = top; y <= bottom; y++) {
+                        if (temConteudo(x, y)) { left = x; achou = true; break; }
+                    }
+                    if (achou) break;
+                }
+                for (let x = w - 1; x >= left; x--) {
+                    let achou = false;
+                    for (let y = top; y <= bottom; y++) {
+                        if (temConteudo(x, y)) { right = x; achou = true; break; }
+                    }
+                    if (achou) break;
+                }
+            }
+
+            // Margem inferior igual à margem superior (simetria exata), respeitando o mínimo
+            const margemBase = Math.max(margemMinimaPx, top);
+            const srcY = cortarLados ? top : 0;
+            const srcH = cortarLados ? (bottom - top + 1) : (bottom + 1);
+            const srcW = right - left + 1;
+
+            const padX = cortarLados ? margemBase : 0;
+            const padTop = cortarLados ? margemBase : 0;
+            const finalW = srcW + (padX * 2);
+            const finalH = cortarLados
+                ? (srcH + padTop + margemBase)
+                : Math.min(h, bottom + 1 + margemBase);
+
+            const canvasRecortado = document.createElement('canvas');
+            canvasRecortado.width = finalW;
+            canvasRecortado.height = finalH;
+
+            const ctxFinal = canvasRecortado.getContext('2d');
+            ctxFinal.fillStyle = '#ffffff';
+            ctxFinal.fillRect(0, 0, finalW, finalH);
+            ctxFinal.drawImage(canvasOrigem, left, srcY, srcW, srcH, padX, padTop, srcW, srcH);
+
+            return canvasRecortado;
+        };
+
+
+        // ================= MOTOR DE RECORTE INTELIGENTE (REMOVE ESPAÇO BRANCO DE PDFs AO COPIAR IMAGEM) =================
+        window.recortarEspacoBrancoCanvas = (canvasOrigem, opcoes = {}) => {
+            if (!canvasOrigem || !canvasOrigem.width || !canvasOrigem.height) return null;
+
+            const {
+                limiarBranco = 248,
+                preservarTopo = true,
+                margemInferiorPx = null,
+                margemMinimaPx = 28
+            } = opcoes;
+
+            const w = canvasOrigem.width;
+            const h = canvasOrigem.height;
+            const ctx = canvasOrigem.getContext('2d', { willReadFrequently: true });
+            const data = ctx.getImageData(0, 0, w, h).data;
+
+            const temTinta = (x, y) => {
+                const i = (y * w + x) * 4;
+                if (data[i + 3] < 15) return false;
+                return data[i] < limiarBranco || data[i + 1] < limiarBranco || data[i + 2] < limiarBranco;
+            };
+
+            let bottom = -1;
+            for (let y = h - 1; y >= 0; y--) {
+                for (let x = 0; x < w; x++) {
+                    if (temTinta(x, y)) { bottom = y; break; }
+                }
+                if (bottom !== -1) break;
+            }
+            if (bottom === -1) return null; // Página totalmente em branco
+
+            let top = 0;
+            for (let y = 0; y <= bottom; y++) {
+                let achou = false;
+                for (let x = 0; x < w; x++) {
+                    if (temTinta(x, y)) { top = y; achou = true; break; }
+                }
+                if (achou) break;
+            }
+
+            const srcY = preservarTopo ? 0 : top;
+            const srcH = bottom - srcY + 1;
+            const padBottom = margemInferiorPx !== null ? margemInferiorPx : Math.max(margemMinimaPx, top);
+            const finalH = Math.min(h - srcY + padBottom, srcH + padBottom);
+
+            const canvasOut = document.createElement('canvas');
+            canvasOut.width = w;
+            canvasOut.height = finalH;
+            const ctxOut = canvasOut.getContext('2d');
+            ctxOut.fillStyle = '#ffffff';
+            ctxOut.fillRect(0, 0, w, finalH);
+            ctxOut.drawImage(canvasOrigem, 0, srcY, w, srcH, 0, 0, w, srcH);
+
+            return { canvas: canvasOut, margemTopoDetectada: top };
+        };
+
+        // Converte todas as páginas do PDF em um único PNG já recortado (sem área branca ociosa)
+        async function renderizarPdfRecortadoParaBlob(pdfUrl, scale = 2) {
+            const pdfjsLib = window['pdfjs-dist/build/pdf'];
+            if (!pdfjsLib) throw new Error("A biblioteca PDF.js não foi carregada no HTML.");
+
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+            const pdf = await pdfjsLib.getDocument(pdfUrl).promise;
+            const blocosRecortados = [];
+            let margemTopoPrimeira = 28;
+            let larguraMax = 0;
+
+            for (let p = 1; p <= pdf.numPages; p++) {
+                const page = await pdf.getPage(p);
+                const viewport = page.getViewport({ scale });
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = Math.ceil(viewport.width);
+                tempCanvas.height = Math.ceil(viewport.height);
+
+                const tempCtx = tempCanvas.getContext('2d', { willReadFrequently: true });
+                tempCtx.fillStyle = '#ffffff';
+                tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+
+                await page.render({ canvasContext: tempCtx, viewport }).promise;
+
+                const isPrimeira = p === 1;
+                const isUltima = p === pdf.numPages;
+
+                const res = window.recortarEspacoBrancoCanvas(tempCanvas, {
+                    preservarTopo: isPrimeira,
+                    margemInferiorPx: isUltima ? (isPrimeira ? null : Math.max(28, margemTopoPrimeira)) : 18
+                });
+
+                if (res && res.canvas) {
+                    if (isPrimeira) margemTopoPrimeira = Math.max(28, res.margemTopoDetectada);
+                    larguraMax = Math.max(larguraMax, res.canvas.width);
+                    blocosRecortados.push(res.canvas);
+                }
+            }
+
+            if (blocosRecortados.length === 0) {
+                throw new Error("O PDF não possui conteúdo visível para copiar.");
+            }
+
+            let canvasFinal = blocosRecortados[0];
+
+            // Se houver mais de 1 página, une os blocos recortados verticalmente sem buracos brancos
+            if (blocosRecortados.length > 1) {
+                const alturaTotal = blocosRecortados.reduce((acc, c) => acc + c.height, 0);
+                canvasFinal = document.createElement('canvas');
+                canvasFinal.width = larguraMax;
+                canvasFinal.height = alturaTotal;
+
+                const ctxFinal = canvasFinal.getContext('2d');
+                ctxFinal.fillStyle = '#ffffff';
+                ctxFinal.fillRect(0, 0, larguraMax, alturaTotal);
+
+                let yAtual = 0;
+                blocosRecortados.forEach(bloco => {
+                    ctxFinal.drawImage(bloco, 0, yAtual);
+                    yAtual += bloco.height;
+                });
+            }
+
+            const imgBlob = await new Promise((resolve) => canvasFinal.toBlob(resolve, 'image/png', 1.0));
+            if (!imgBlob) throw new Error("Falha ao converter o canvas em PNG.");
+            return imgBlob;
+        }
+
+        // ================= CONTROLADOR DE PREVIEW DE PDF (LIMPO, SEM BARRA NATIVA E COM AUTO-TRIM) =================
+        let _ultimoPdfPreviewUrl = null;
+
         function abrirPreviewPDF(docDefinition, nomeArquivoExportacao = 'Documento_Icaphi.pdf') {
             pdfMake.createPdf(docDefinition).getBlob((blob) => {
+                if (_ultimoPdfPreviewUrl) URL.revokeObjectURL(_ultimoPdfPreviewUrl);
                 const url = URL.createObjectURL(blob);
-                const iframe = document.getElementById('pdf-viewer');
+                _ultimoPdfPreviewUrl = url;
 
-                // Força a geometria no iframe para impedir o colapso visual dentro do modal
+                const iframe = document.getElementById('pdf-viewer');
                 iframe.style.width = '100%';
-                iframe.style.height = '75vh'; // Ocupa 75% da altura da viewport
+                iframe.style.height = '75vh';
                 iframe.style.minHeight = '600px';
                 iframe.style.border = 'none';
-                
-                // 🟢 TRUQUE DEFINITIVO: Oculta a barra de ferramentas e miniaturas do visualizador do Chrome/Edge
                 iframe.src = url + "#toolbar=0&navpanes=0&scrollbar=1";
 
-                // Gerenciamento Atômico do Botão de Download
+                // Botão de Download (PDF completo em A4)
                 const btnBaixar = document.getElementById('btn-baixar-pdf');
                 if (btnBaixar) {
                     const novoBtnBaixar = btnBaixar.cloneNode(true);
@@ -23670,66 +24091,39 @@
                     });
                 }
 
-                // 🟢 NOVO: Gerenciamento Atômico do Botão de Copiar como Imagem
+                // Botão de Copiar como Imagem (com recorte automático da área branca excedente)
                 const btnCopiar = document.getElementById('btn-copiar-img-pdf');
                 if (btnCopiar) {
                     const novoBtnCopiar = btnCopiar.cloneNode(true);
                     btnCopiar.parentNode.replaceChild(novoBtnCopiar, btnCopiar);
-                    
+
                     novoBtnCopiar.addEventListener('click', async () => {
                         const textoOriginal = novoBtnCopiar.innerHTML;
                         novoBtnCopiar.innerHTML = '<i class="ph ph-spinner ph-spin"></i> Copiando...';
-                        novoBtnCopiar.style.pointerEvents = 'none'; // Evita múltiplos cliques
+                        novoBtnCopiar.style.pointerEvents = 'none';
 
                         try {
-                            const pdfjsLib = window['pdfjs-dist/build/pdf'];
-                            if (!pdfjsLib) throw new Error("A biblioteca PDF.js não foi carregada no HTML.");
-                            
-                            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
-
-                            // Aproveita a URL Blob já gerada pelo pdfMake (altamente eficiente)
-                            const loadingTask = pdfjsLib.getDocument(url);
-                            const pdf = await loadingTask.promise;
-                            const page = await pdf.getPage(1); // Rasteriza a página 1
-
-                            // Escala 2x para garantir qualidade ao colar (evita serrilhado)
-                            const viewport = page.getViewport({ scale: 2 });
-                            const canvas = document.createElement('canvas');
-                            const context = canvas.getContext('2d');
-                            canvas.height = viewport.height;
-                            canvas.width = viewport.width;
-
-                            await page.render({ canvasContext: context, viewport: viewport }).promise;
-
-                            // Converte para binário PNG e escreve no Clipboard nativo
-                            canvas.toBlob(async (imgBlob) => {
-                                try {
-                                    await navigator.clipboard.write([
-                                        new ClipboardItem({ 'image/png': imgBlob })
-                                    ]);
-                                    novoBtnCopiar.innerHTML = '<i class="ph ph-check"></i> Copiado!';
-                                } catch (err) {
-                                    console.error("Erro no Clipboard API:", err);
-                                    alert("O navegador bloqueou a cópia direta. Verifique se está usando HTTPS ou Localhost.");
-                                } finally {
-                                    setTimeout(() => {
-                                        novoBtnCopiar.innerHTML = textoOriginal;
-                                        novoBtnCopiar.style.pointerEvents = 'auto';
-                                    }, 2000);
-                                }
-                            }, 'image/png', 1.0);
-
+                            const imgBlob = await renderizarPdfRecortadoParaBlob(url, 2);
+                            await navigator.clipboard.write([
+                                new ClipboardItem({ 'image/png': imgBlob })
+                            ]);
+                            novoBtnCopiar.innerHTML = '<i class="ph ph-check"></i> Copiado!';
                         } catch (err) {
-                            console.error("Erro ao converter PDF para imagem:", err);
-                            alert("Falha ao gerar a imagem do PDF.");
+                            console.error("Erro ao copiar imagem do PDF:", err);
+                            alert("Não foi possível copiar a imagem automaticamente. Verifique se está usando HTTPS ou Localhost.");
                             novoBtnCopiar.innerHTML = textoOriginal;
-                            novoBtnCopiar.style.pointerEvents = 'auto';
+                        } finally {
+                            setTimeout(() => {
+                                novoBtnCopiar.innerHTML = textoOriginal;
+                                novoBtnCopiar.style.pointerEvents = 'auto';
+                            }, 2000);
                         }
                     });
                 }
 
-                // Bloqueia interações indesejadas de teclado que disparam impressão nativa
-                iframe.onload = () => { iframe.contentWindow.focus(); };
+                iframe.onload = () => {
+                    try { iframe.contentWindow.focus(); } catch (e) {}
+                };
 
                 document.getElementById('modal-pdf-preview').classList.add('active');
             });
@@ -32718,66 +33112,49 @@
         };
 
         window.copiarPdfComoImagem = async (docDefinition) => {
-            const btnCopy = document.getElementById('btn-copy-pdf'); // ID do seu botão
+            const btnCopy = document.getElementById('btn-copy-pdf');
             const textoOriginal = btnCopy ? btnCopy.innerHTML : 'Copiar Imagem';
-            
-            if (btnCopy) btnCopy.innerHTML = '<i class="ph ph-spinner ph-spin"></i> Copiando...';
 
+            if (btnCopy) {
+                btnCopy.innerHTML = '<i class="ph ph-spinner ph-spin"></i> Copiando...';
+                btnCopy.style.pointerEvents = 'none';
+            }
+
+            let url = null;
             try {
-                // 1. Pede ao pdfmake para gerar o PDF em formato Blob (sem abrir na tela)
-                const pdfDocGenerator = pdfMake.createPdf(docDefinition);
-                
-                pdfDocGenerator.getBlob(async (blob) => {
-                    const url = URL.createObjectURL(blob);
-
-                    // 2. Configura o worker do PDF.js
-                    const pdfjsLib = window['pdfjs-dist/build/pdf'];
-                    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
-
-                    // 3. Lê o PDF e extrai a página 1
-                    const loadingTask = pdfjsLib.getDocument(url);
-                    const pdf = await loadingTask.promise;
-                    const page = await pdf.getPage(1);
-
-                    // 4. Renderiza em um Canvas invisível com escala 2 para não perder resolução
-                    const scale = 2;
-                    const viewport = page.getViewport({ scale: scale });
-                    const canvas = document.createElement('canvas');
-                    const context = canvas.getContext('2d');
-                    canvas.height = viewport.height;
-                    canvas.width = viewport.width;
-
-                    await page.render({ canvasContext: context, viewport: viewport }).promise;
-
-                    // 5. Converte o Canvas em Imagem e envia para a Área de Transferência
-                    canvas.toBlob(async (imgBlob) => {
-                        try {
-                            await navigator.clipboard.write([
-                                new ClipboardItem({ 'image/png': imgBlob })
-                            ]);
-                            if (btnCopy) {
-                                btnCopy.innerHTML = '<i class="ph ph-check"></i> Copiado!';
-                                btnCopy.classList.replace('btn-secondary', 'btn-success');
-                                setTimeout(() => {
-                                    btnCopy.innerHTML = textoOriginal;
-                                    btnCopy.classList.replace('btn-success', 'btn-secondary');
-                                }, 2500);
-                            } else {
-                                alert("✅ Imagem do Transbordo copiada! Dê Ctrl+V onde desejar.");
-                            }
-                        } catch (err) {
-                            alert("O navegador bloqueou a cópia. Clique no botão de cópia novamente.");
-                            console.error(err);
-                            if (btnCopy) btnCopy.innerHTML = textoOriginal;
-                        }
-                    }, 'image/png', 1.0);
+                const pdfBlob = await new Promise((resolve) => {
+                    pdfMake.createPdf(docDefinition).getBlob(resolve);
                 });
+                url = URL.createObjectURL(pdfBlob);
+
+                const imgBlob = await renderizarPdfRecortadoParaBlob(url, 2);
+                await navigator.clipboard.write([
+                    new ClipboardItem({ 'image/png': imgBlob })
+                ]);
+
+                if (btnCopy) {
+                    btnCopy.innerHTML = '<i class="ph ph-check"></i> Copiado!';
+                    btnCopy.classList.replace('btn-secondary', 'btn-success');
+                    setTimeout(() => {
+                        btnCopy.innerHTML = textoOriginal;
+                        btnCopy.classList.replace('btn-success', 'btn-secondary');
+                        btnCopy.style.pointerEvents = 'auto';
+                    }, 2500);
+                } else {
+                    alert("✅ Imagem copiada! Dê Ctrl+V onde desejar.");
+                }
             } catch (error) {
                 console.error("Erro no processamento da imagem:", error);
-                alert("Falha ao converter o documento para imagem.");
-                if (btnCopy) btnCopy.innerHTML = textoOriginal;
+                alert("Falha ao copiar a imagem do documento. Tente novamente.");
+                if (btnCopy) {
+                    btnCopy.innerHTML = textoOriginal;
+                    btnCopy.style.pointerEvents = 'auto';
+                }
+            } finally {
+                if (url) URL.revokeObjectURL(url);
             }
         };
+
 
         // Adicione esta função ao seu código existente
         function definirQuinzenaAtual() {
@@ -36802,7 +37179,7 @@
             window.abrirModalCanhotoFaltando(modo);
         };
 
-        window.abrirModalCanhotoFaltando = (modo = null) => {
+                window.abrirModalCanhotoFaltando = (modo = null) => {
             const placaSel = document.getElementById('pc-placa')?.value || '';
             if (!placaSel) {
                 return alert("Selecione a Data e o Veículo na Prestação de Contas primeiro.");
@@ -36813,7 +37190,6 @@
                 return alert("Clique em 'Carregar Veículos' para carregar as notas desta data primeiro.");
             }
 
-            // 1º passo: se não veio com modo definido, abre o pop-up de escolha (Termo vs Informação dos Canhotos)
             if (!modo) {
                 const lblPlaca = document.getElementById('cf-escolha-placa');
                 if (lblPlaca) lblPlaca.textContent = placaSel;
@@ -36829,7 +37205,6 @@
                 ? selectViagemElem.value
                 : '';
 
-            // Localiza a rota exata no cache para enriquecer motorista/placa faturada/transporte
             const rotasCache = window.pcRotasCache || [];
             const rotasDaPlaca = rotasCache.filter(r => {
                 const pRota = String(r.placa || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -36840,7 +37215,6 @@
                 ? (rotasDaPlaca.find(r => String(r.transporte || '').trim() === viagemSelecionada) || rotasDaPlaca[0] || null)
                 : (rotasDaPlaca[0] || null);
 
-            // Filtra exatamente as notas da placa e viagem selecionadas na tela
             let notasViagem = todasNotas.filter(n => {
                 if (trimUpper(n.status) === 'NÃO EMBARCADA') return false;
                 const pNota = String(n.placa || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -36860,10 +37234,28 @@
                 return alert("Nenhuma nota fiscal encontrada para este veículo/viagem.");
             }
 
-            notasViagem.sort((a, b) => parseInt(cleanNF(a.nf) || 0) - parseInt(cleanNF(b.nf) || 0));
+            // Classificação real de cada nota (separa ENTREGUE sem anexo de REENTREGA / DEVOLUÇÃO / PERNOITE)
+            const classificarNotaCF = (n) => {
+                const st = trimUpper(n.status || '');
+                const app = trimUpper(n.app || '');
+                const isOcorrencia = st.includes('DEVOLU') || st === 'REENTREGA' || st === 'SINISTRADA' || st.includes('PERNOITE');
+                const temAnexo = ['FOTO', 'ANEXADO', 'ASSINATURA'].includes(app);
+
+                if (!isOcorrencia && !temAnexo) return { tipo: 'SEM_ANEXO', ordem: 0, st, app };
+                if (isOcorrencia) return { tipo: 'OCORRENCIA', ordem: 2, st, app };
+                return { tipo: 'COM_ANEXO', ordem: 1, st, app };
+            };
+
+            // Ordena: 1º Sem Anexo real (no topo), 2º Com Anexo, 3º Reentrega/Devolução; desempate por NF
+            notasViagem.sort((a, b) => {
+                const ca = classificarNotaCF(a);
+                const cb = classificarNotaCF(b);
+                if (ca.ordem !== cb.ordem) return ca.ordem - cb.ordem;
+                return parseInt(cleanNF(a.nf) || 0, 10) - parseInt(cleanNF(b.nf) || 0, 10);
+            });
+
             window._notasDisponiveisCanhotoFaltando = notasViagem;
 
-            // Atualiza título e botão conforme o modo escolhido
             const tituloTxt = document.getElementById('cf-titulo-modal-texto');
             const btnGerar = document.getElementById('btn-cf-confirmar-gerar');
             if (modo === 'info') {
@@ -36886,21 +37278,43 @@
             const inputBusca = document.getElementById('cf-busca-nf');
             if (inputBusca) inputBusca.value = '';
 
-            const containerLista = document.getElementById('lista-selecao-canhotos');
-            containerLista.innerHTML = notasViagem.map((n, idx) => {
+            let qtdSemAnexoReal = 0;
+            let qtdComAnexo = 0;
+            let qtdOcorrencia = 0;
+
+            const linhasHtml = notasViagem.map((n, idx) => {
                 const nfStr = cleanNF(n.nf);
                 const transpStr = String(n.viagem || n.transporte || '').trim();
                 const clienteStr = n.cliente || 'CLIENTE NÃO INFORMADO';
-                const appStr = trimUpper(n.app || '');
-                const semAnexo = appStr === '';
+                const info = classificarNotaCF(n);
 
-                const badgeApp = semAnexo
-                    ? `<span style="font-size:10px; font-weight:800; padding:2px 6px; border-radius:4px; background:rgba(239,68,68,0.15); color:var(--danger);">SEM ANEXO</span>`
-                    : `<span style="font-size:10px; font-weight:800; padding:2px 6px; border-radius:4px; background:rgba(16,185,129,0.15); color:var(--success);">${appStr}</span>`;
+                let badgeHtml = '';
+                let estiloLinhaExtra = '';
+
+                if (info.tipo === 'SEM_ANEXO') {
+                    qtdSemAnexoReal++;
+                    badgeHtml = `<span style="font-size:10px; font-weight:800; padding:2px 7px; border-radius:4px; background:rgba(239,68,68,0.15); color:var(--danger); border:1px solid rgba(239,68,68,0.3); white-space:nowrap;">SEM ANEXO</span>`;
+                    estiloLinhaExtra = 'border-left: 3px solid var(--danger);';
+                } else if (info.tipo === 'OCORRENCIA') {
+                    qtdOcorrencia++;
+                    const corOcor = info.st.includes('DEVOLU') || info.st === 'SINISTRADA'
+                        ? 'background:rgba(185,28,28,0.12); color:#b91c1c; border:1px solid rgba(185,28,28,0.28);'
+                        : (info.st.includes('PERNOITE')
+                            ? 'background:rgba(120,53,15,0.14); color:#92400e; border:1px solid rgba(180,83,9,0.3);'
+                            : 'background:rgba(245,158,11,0.16); color:#b45309; border:1px solid rgba(245,158,11,0.35);');
+                    badgeHtml = `<span style="font-size:10px; font-weight:800; padding:2px 7px; border-radius:4px; white-space:nowrap; ${corOcor}">${info.st}</span>`;
+                    estiloLinhaExtra = 'opacity: 0.72;';
+                } else {
+                    qtdComAnexo++;
+                    const corApp = info.app === 'ASSINATURA'
+                        ? 'background:rgba(99,102,241,0.14); color:#4f46e5;'
+                        : 'background:rgba(16,185,129,0.15); color:var(--success);';
+                    badgeHtml = `<span style="font-size:10px; font-weight:800; padding:2px 7px; border-radius:4px; white-space:nowrap; ${corApp}">${info.app}</span>`;
+                }
 
                 return `
-                    <label class="cf-item-row" data-search="${(nfStr + ' ' + transpStr + ' ' + clienteStr).toLowerCase()}"
-                        style="display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-panel); cursor:pointer; transition:0.15s;">
+                    <label class="cf-item-row" data-cf-tipo="${info.tipo}" data-search="${(nfStr + ' ' + transpStr + ' ' + clienteStr + ' ' + info.st + ' ' + info.app).toLowerCase()}"
+                        style="display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:6px; border:1px solid var(--border-color); background:var(--bg-panel); cursor:pointer; transition:0.15s; ${estiloLinhaExtra}">
                         <input type="checkbox" class="chk-canhoto-faltante" value="${idx}" onchange="window.atualizarContadorCanhotos()" style="width:16px; height:16px; cursor:pointer; accent-color:var(--danger);">
                         <div style="min-width:75px; font-weight:800; font-size:12.5px; color:var(--accent); font-family:monospace;">${nfStr}</div>
                         <div style="min-width:85px; font-size:11px; font-weight:700; color:var(--text-muted);">
@@ -36909,13 +37323,51 @@
                         <div style="flex:1; font-size:11.5px; font-weight:600; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${clienteStr}">
                             ${clienteStr}
                         </div>
-                        ${badgeApp}
+                        ${badgeHtml}
                     </label>
                 `;
             }).join('');
 
+            // Faixa de resumo e atalho no topo da lista
+            const barraResumoTopo = `
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:7px 10px; margin-bottom:4px; border-radius:7px; background:var(--bg-panel); border:1px solid var(--border-color); font-size:11px; font-weight:700;">
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                        <span style="color:var(--danger);">● ${qtdSemAnexoReal} Sem Anexo</span>
+                        <span style="color:var(--success);">● ${qtdComAnexo} Com Anexo</span>
+                        ${qtdOcorrencia > 0 ? `<span style="color:#d97706;">● ${qtdOcorrencia} Reentrega/Dev.</span>` : ''}
+                    </div>
+                    ${qtdSemAnexoReal > 0 ? `
+                        <button type="button" class="btn btn-sm" onclick="window.selecionarApenasSemAnexoCanhotos()"
+                            style="padding:3px 9px; font-size:10.5px; font-weight:800; border-radius:6px; background:rgba(239,68,68,0.12); color:var(--danger); border:1px solid rgba(239,68,68,0.35); cursor:pointer;">
+                            <i class="ph-bold ph-check-square"></i> Marcar só Sem Anexo (${qtdSemAnexoReal})
+                        </button>
+                    ` : ''}
+                </div>
+            `;
+
+            const containerLista = document.getElementById('lista-selecao-canhotos');
+            containerLista.innerHTML = barraResumoTopo + linhasHtml;
+
             window.atualizarContadorCanhotos();
             document.getElementById('modal-canhoto-faltando')?.classList.add('active');
+        };
+
+        window.selecionarApenasSemAnexoCanhotos = () => {
+            document.querySelectorAll('#lista-selecao-canhotos .cf-item-row').forEach(row => {
+                const chk = row.querySelector('.chk-canhoto-faltante');
+                if (!chk) return;
+                chk.checked = (row.style.display !== 'none' && row.dataset.cfTipo === 'SEM_ANEXO');
+            });
+            window.atualizarContadorCanhotos();
+        };
+
+        window.toggleTodosCanhotosFaltantes = (marcar) => {
+            document.querySelectorAll('#lista-selecao-canhotos .cf-item-row').forEach(row => {
+                if (row.style.display === 'none') return;
+                const chk = row.querySelector('.chk-canhoto-faltante');
+                if (chk) chk.checked = marcar;
+            });
+            window.atualizarContadorCanhotos();
         };
 
         window.filtrarListaCanhotoFaltando = () => {
@@ -36924,15 +37376,6 @@
                 const texto = row.textContent.toLowerCase();
                 row.style.display = (!termo || texto.includes(termo)) ? 'flex' : 'none';
             });
-        };
-
-        window.toggleTodosCanhotosFaltantes = (marcar) => {
-            document.querySelectorAll('#lista-selecao-canhoto-wrapper, #lista-selecao-canhotos .cf-item-row').forEach(row => {
-                if (row.style.display === 'none') return;
-                const chk = row.querySelector('.chk-canhoto-faltante');
-                if (chk) chk.checked = marcar;
-            });
-            window.atualizarContadorCanhotos();
         };
 
         window.atualizarContadorCanhotos = () => {
