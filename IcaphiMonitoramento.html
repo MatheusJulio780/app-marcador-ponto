@@ -10050,7 +10050,7 @@
                 <div class="header-left">
                     <div class="header-icon-box"><i class="ph-bold ph-chart-bar"></i></div>
                     <div class="header-title-wrap">
-                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.14.8</span></h2>
+                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.14.9</span></h2>
                         <span class="header-subtitle">Acompanhamento de rotas e entregas em tempo real</span>
                     </div>
                 </div>
@@ -16969,15 +16969,19 @@
         window.abrirConversa = abrirConversa;
 
         const loader = document.getElementById('loader');
-        let _loaderCount = 0;
         const showLoader = () => {
-            _loaderCount++;
-            if (loader) loader.style.display = 'flex';
+            const el = loader || document.getElementById('loader');
+            if (!el) return;
+            el.querySelector('.icaphi-watchdog-retry')?.remove();
+            el.style.display = 'flex';
         };
-        const hideLoader = (forcar = false) => {
-            _loaderCount = forcar ? 0 : Math.max(0, _loaderCount - 1);
-            if (_loaderCount === 0 && loader) loader.style.display = 'none';
+        const hideLoader = () => {
+            const el = loader || document.getElementById('loader');
+            if (!el) return;
+            el.querySelector('.icaphi-watchdog-retry')?.remove();
+            el.style.display = 'none';
         };
+
 
 
         const LISTA_STATUS_NOTAS = ['AGUARDANDO', 'DESCARREGANDO', 'DEVOLUÇÃO', 'ENTREGUE', 'NÃO EMBARCADA', 'PERNOITE', 'REENTREGA', 'TRAFEGANDO', 'PARADA', 'SINISTRADA'];
@@ -41352,57 +41356,70 @@
                 renovarTokenSessaoSilencioso();
             });
 
-            // Heartbeat leve a cada 10s (serve para medir hibernação + vigiar tela travada em Sincronizando)
+                        let inicioLoaderVisivel = null;
+            const TIMEOUT_LOADER_AVISO_MS = 35000; // 35s: apenas oferece botão de destravar, NUNCA dá F5 automático
+
             setInterval(() => {
                 const agora = Date.now();
                 const salto = agora - ultimoTickRelogio;
                 ultimoTickRelogio = agora;
 
-                // Detecta se o PC acabou de acordar de suspensão mesmo sem disparar visibilitychange
+                // Detecta retorno de suspensão/hibernação do PC
                 if (document.visibilityState === 'visible' && salto > LIMITE_SONO_RELOAD_MS && !usuarioEstaEditando()) {
                     executarAutoReloadSeguro(`Wake-up apos ${Math.round(salto / 60000)}min`);
                     return;
                 }
-                // Watchdog de travamento em tela de sincronização / splash / loader inicial
-                const seletoresOverlay = ['#splash-screen', '#welcome-overlay', '#global-loader', '#loader', '.loader-overlay'];
 
-                let overlayTravadoEl = null;
+                // 1. Watchdog de auto-reload: vigia APENAS o travamento inicial da sessão (#splash-screen)
+                const splashEl = document.getElementById('splash-screen');
+                const splashVisivel = splashEl && (() => {
+                    const cs = getComputedStyle(splashEl);
+                    return cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity || '1') > 0.1;
+                })();
 
-                for (const sel of seletoresOverlay) {
-                    const el = document.querySelector(sel);
-                    if (!el) continue;
-                    const cs = getComputedStyle(el);
-                    if (cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity || '1') > 0.1) {
-                        overlayTravadoEl = el;
-                        break;
-                    }
-                }
-
-                if (overlayTravadoEl) {
+                if (splashVisivel) {
                     if (!inicioOverlayVisivel) {
                         inicioOverlayVisivel = agora;
                     } else if (agora - inicioOverlayVisivel >= TIMEOUT_BOOT_TRAVADO_MS) {
                         inicioOverlayVisivel = agora;
-                        // Tenta 1 auto-reload limpo; se já recarregou recentemente e continua preso (ex.: sem internet), libera aviso amigável
-                        const recarregou = executarAutoReloadSeguro(`Overlay travado (${overlayTravadoEl.id || overlayTravadoEl.className}) > 15s`);
-                        if (!recarregou) {
-                            const jaTemBtn = overlayTravadoEl.querySelector('.icaphi-watchdog-retry');
-                            if (!jaTemBtn) {
-                                overlayTravadoEl.insertAdjacentHTML('beforeend', `
-                                    <div class="icaphi-watchdog-retry" style="margin-top: 16px; text-align: center;">
-                                        <div style="font-size: 12px; color: #f59e0b; font-weight: 700; margin-bottom: 8px;">
-                                            A conexão com o servidor demorou mais que o normal.
-                                        </div>
-                                        <button type="button" onclick="location.reload()" style="background: #2563eb; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer;">
-                                            Reconectar agora
-                                        </button>
+                        const recarregou = executarAutoReloadSeguro('Splash travado > 26s');
+                        if (!recarregou && !splashEl.querySelector('.icaphi-watchdog-retry')) {
+                            splashEl.insertAdjacentHTML('beforeend', `
+                                <div class="icaphi-watchdog-retry" style="margin-top: 16px; text-align: center;">
+                                    <div style="font-size: 12px; color: #f59e0b; font-weight: 700; margin-bottom: 8px;">
+                                        A conexão com o servidor demorou mais que o normal.
                                     </div>
-                                `);
-                            }
+                                    <button type="button" onclick="location.reload()" style="background: #2563eb; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer;">
+                                        Reconectar agora
+                                    </button>
+                                </div>
+                            `);
                         }
                     }
                 } else {
                     inicioOverlayVisivel = null;
+                }
+
+                // 2. Proteção passiva do #loader: nunca recarrega a página — se algum processo travar >35s, permite destravar sem perder dados
+                const loaderEl = document.getElementById('loader');
+                const loaderVisivel = loaderEl && getComputedStyle(loaderEl).display !== 'none';
+
+                if (loaderVisivel) {
+                    if (!inicioLoaderVisivel) {
+                        inicioLoaderVisivel = agora;
+                    } else if (agora - inicioLoaderVisivel >= TIMEOUT_LOADER_AVISO_MS) {
+                        if (!loaderEl.querySelector('.icaphi-watchdog-retry')) {
+                            loaderEl.insertAdjacentHTML('beforeend', `
+                                <div class="icaphi-watchdog-retry" style="margin-top: 14px; text-align: center;">
+                                    <button type="button" onclick="this.closest('#loader').style.display='none'; this.parentElement.remove();" style="background: rgba(15,23,42,0.85); color: #f8fafc; border: 1px solid rgba(255,255,255,0.25); padding: 7px 14px; border-radius: 8px; font-weight: 700; font-size: 11.5px; cursor: pointer;">
+                                        Fechar carregamento
+                                    </button>
+                                </div>
+                            `);
+                        }
+                    }
+                } else {
+                    inicioLoaderVisivel = null;
                 }
             }, 3000);
         })();
