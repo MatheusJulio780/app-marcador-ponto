@@ -10876,7 +10876,7 @@
                 <div class="header-left">
                     <div class="header-icon-box"><i class="ph-bold ph-chart-bar"></i></div>
                     <div class="header-title-wrap">
-                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.15</span></h2>
+                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.15.1</span></h2>
                         <span class="header-subtitle">Acompanhamento de rotas e entregas em tempo real</span>
                     </div>
                 </div>
@@ -15042,8 +15042,14 @@
             
             <h3 id="pc-perfil-nome" style="margin-bottom: 5px; font-size: 20px; font-weight: 800; color: var(--text-main);">Nome</h3>
             <span id="pc-perfil-cargo" style="background: var(--bg-secondary); color: var(--text-muted); padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;">Buscando dados...</span>
+
+            <div id="pc-perfil-datahora" style="margin-top: 12px; padding: 8px 12px; border-radius: 8px; background: var(--bg-main); border: 1px solid var(--border-color); font-size: 12px; color: var(--text-muted); display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600;">
+                <i class="ph-bold ph-clock" style="color: var(--accent); font-size: 14px;"></i>
+                <span>Prestado em: <strong id="pc-perfil-datahora-val" style="color: var(--text-main);">Não registrada</strong></span>
+            </div>
         </div>
     </div>
+
 
     <!-- MODAL DE PREVIEW DO PRINT DA TABELA -->
     <div id="modal-print-tabela" class="modal-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center;">
@@ -19807,7 +19813,7 @@
             }
         });
 
-                // ================= AUDITORIA AVANÇADA DE CANHOTOS (OBS + RESOLVIDO + PERNOITE + PLANILHA DE COBRANÇA) =================
+        // ================= AUDITORIA AVANÇADA DE CANHOTOS (OBS + RESOLVIDO + PERNOITE + PLANILHA DE COBRANÇA) =================
         const COLECAO_AUDITORIA_CANHOTOS = "auditoria_canhotos";
 
         window._auditoriaCanhotosMap = {};
@@ -20062,7 +20068,7 @@
             lbl.textContent = `Pendências de ${ano}`;
         };
 
-        function resolverViagemSaidaDia(nota, dataEntrega, baseAnual, opcoes = {}) {
+                function resolverViagemSaidaDia(nota, dataEntrega, baseAnual, opcoes = {}) {
             const modo = opcoes.modo || 'ano';
             const dataLimite = (modo === 'dia' && opcoes.dataRef) ? opcoes.dataRef : '9999-12-31';
 
@@ -20071,17 +20077,18 @@
             const dataNfIso = canDataParaISO(nota.data || nota.data_nf);
             const datasCandidatas = baseAnual.datasPainelDesc.filter(d => d <= dataEntrega);
 
+            const placaEfetivaRota = (r) => canNormalizarPlaca(r?.troca) || canNormalizarPlaca(r?.placa);
+
             const rotaBateTransp = (r) => {
                 if (transpsNota.length === 0) return false;
                 const trRota = canExtrairTransps(r.transporte);
                 return trRota.some(t => transpsNota.includes(t));
             };
 
-            const rotaBatePlaca = (r) => {
-                const rp = canNormalizarPlaca(r.placa);
-                const rt = canNormalizarPlaca(r.troca);
-                return (rt && rt === pNota) || (!rt && rp === pNota) || rp === pNota;
-            };
+            const rotaBatePlacaEfetiva = (r) => Boolean(pNota) && placaEfetivaRota(r) === pNota;
+
+            const rotaBatePlacaOriginalSemTroca = (r) =>
+                Boolean(pNota) && !canNormalizarPlaca(r?.troca) && canNormalizarPlaca(r?.placa) === pNota;
 
             const isStatusSaida = (st) => {
                 const s = trimUpper(st || '');
@@ -20096,22 +20103,43 @@
             let rotaSaida = null;
             let dataSaida = dataEntrega;
 
-            if (transpsNota.length > 0) {
+            if (transpsNota.length > 0 && pNota) {
+                // 1º: Saída Dia com MESMO transporte E MESMA placa efetiva (troca || placa)
+                for (const dt of datasCandidatas) {
+                    const match = (baseAnual.paineis[dt] || []).find(r =>
+                        isStatusSaida(r.status) && rotaBateTransp(r) && rotaBatePlacaEfetiva(r)
+                    );
+                    if (match) { rotaSaida = match; dataSaida = dt; break; }
+                }
+                // 2º: Apoio / Seg. Viagem com MESMO transporte E MESMA placa efetiva (ex.: LLF5E36 troca QXI7A50)
+                if (!rotaSaida) {
+                    for (const dt of datasCandidatas) {
+                        const match = (baseAnual.paineis[dt] || []).find(r =>
+                            isStatusSaidaOuExtra(r.status) && rotaBateTransp(r) && rotaBatePlacaEfetiva(r)
+                        );
+                        if (match) { rotaSaida = match; dataSaida = dt; break; }
+                    }
+                }
+                // 3º: Qualquer status (ex.: Pernoite com troca) com MESMO transporte E MESMA placa efetiva
+                if (!rotaSaida) {
+                    for (const dt of datasCandidatas) {
+                        const match = (baseAnual.paineis[dt] || []).find(r =>
+                            rotaBateTransp(r) && rotaBatePlacaEfetiva(r)
+                        );
+                        if (match) { rotaSaida = match; dataSaida = dt; break; }
+                    }
+                }
+            } else if (transpsNota.length > 0 && !pNota) {
+                // Fallback exclusivo quando a nota não tem placa preenchida
                 for (const dt of datasCandidatas) {
                     const match = (baseAnual.paineis[dt] || []).find(r => isStatusSaida(r.status) && rotaBateTransp(r));
                     if (match) { rotaSaida = match; dataSaida = dt; break; }
                 }
-            }
-            if (!rotaSaida && transpsNota.length > 0) {
-                for (const dt of datasCandidatas) {
-                    const match = (baseAnual.paineis[dt] || []).find(r => isStatusSaidaOuExtra(r.status) && rotaBateTransp(r));
-                    if (match) { rotaSaida = match; dataSaida = dt; break; }
-                }
-            }
-            if (!rotaSaida && transpsNota.length > 0) {
-                if (dataNfIso && baseAnual.paineis[dataNfIso]) {
-                    const mNf = baseAnual.paineis[dataNfIso].find(r => rotaBateTransp(r));
-                    if (mNf) { rotaSaida = mNf; dataSaida = dataNfIso; }
+                if (!rotaSaida) {
+                    for (const dt of datasCandidatas) {
+                        const match = (baseAnual.paineis[dt] || []).find(r => isStatusSaidaOuExtra(r.status) && rotaBateTransp(r));
+                        if (match) { rotaSaida = match; dataSaida = dt; break; }
+                    }
                 }
                 if (!rotaSaida) {
                     for (let i = datasCandidatas.length - 1; i >= 0; i--) {
@@ -20121,23 +20149,31 @@
                     }
                 }
             }
-            if (!rotaSaida) {
+
+            // Fallback por placa efetiva caso o transporte não exista ou divirja no painel
+            if (!rotaSaida && pNota) {
                 if (dataNfIso && baseAnual.paineis[dataNfIso]) {
-                    const mP = baseAnual.paineis[dataNfIso].find(r => isStatusSaidaOuExtra(r.status) && rotaBatePlaca(r));
+                    const mP = baseAnual.paineis[dataNfIso].find(r => isStatusSaidaOuExtra(r.status) && rotaBatePlacaEfetiva(r));
                     if (mP) { rotaSaida = mP; dataSaida = dataNfIso; }
                 }
                 if (!rotaSaida && baseAnual.paineis[dataEntrega]) {
-                    const mDia = baseAnual.paineis[dataEntrega].find(r => rotaBatePlaca(r));
+                    const mDia = baseAnual.paineis[dataEntrega].find(r => rotaBatePlacaEfetiva(r) || rotaBatePlacaOriginalSemTroca(r));
                     if (mDia) { rotaSaida = mDia; dataSaida = dataEntrega; }
                 }
             }
+
+            const placaOrig = rotaSaida?.placa ? canNormalizarPlaca(rotaSaida.placa) : pNota;
+            const placaTroca = rotaSaida?.troca ? canNormalizarPlaca(rotaSaida.troca) : '';
+            const placaAtiva = placaTroca || placaOrig || pNota || 'SEM PLACA';
+            const transpsRota = rotaSaida?.transporte ? canExtrairTransps(rotaSaida.transporte) : transpsNota;
 
             let pcRealizada = false;
             let pcConferente = '';
             const checarPcRota = (r) => {
                 if (r && r.prestacao_impressa === true) {
                     pcRealizada = true;
-                    pcConferente = r.conferente || 'Usuário não registrado';
+                    const nomeConf = r.conferente || 'Usuário não registrado';
+                    pcConferente = typeof formatarNomeProprio === 'function' ? formatarNomeProprio(nomeConf) : nomeConf;
                     return true;
                 }
                 return false;
@@ -20147,25 +20183,26 @@
                 for (const dt of datasCandidatas) {
                     if (dt < dataSaida) break;
                     const rMatch = (baseAnual.paineis[dt] || []).find(r =>
-                        (transpsNota.length > 0 ? rotaBateTransp(r) : rotaBatePlaca(r)) && r.prestacao_impressa === true
+                        r.prestacao_impressa === true &&
+                        (placaAtiva !== 'SEM PLACA' ? placaEfetivaRota(r) === placaAtiva : true) &&
+                        (transpsNota.length > 0 ? rotaBateTransp(r) : true)
                     );
                     if (checarPcRota(rMatch)) break;
                 }
             }
 
-            const placaOrig = rotaSaida?.placa ? canNormalizarPlaca(rotaSaida.placa) : pNota;
-            const placaTroca = rotaSaida?.troca ? canNormalizarPlaca(rotaSaida.troca) : '';
-            const placaAtiva = placaTroca || placaOrig || pNota || 'SEM PLACA';
-            const transpsRota = rotaSaida?.transporte ? canExtrairTransps(rotaSaida.transporte) : transpsNota;
-
             const filtrarNfsDaViagem = (listaNfs) => (listaNfs || []).filter(n => {
                 if (trimUpper(n.status) === 'NÃO EMBARCADA') return false;
+                const pn = canNormalizarPlaca(n.placa);
+                // Isola estritamente as NFs do veículo ativo (evita somar titular + apoio do mesmo transporte)
+                if (placaAtiva && placaAtiva !== 'SEM PLACA' && pn && pn !== placaAtiva) {
+                    return false;
+                }
                 const trN = canExtrairTransps(n.viagem || n.transporte);
                 if (transpsRota.length > 0 && trN.length > 0) {
                     return trN.some(t => transpsRota.includes(t));
                 }
-                const pn = canNormalizarPlaca(n.placa);
-                return pn === placaAtiva || pn === placaOrig;
+                return pn === placaAtiva;
             });
 
             const calcularStatusLista = (lista, statusPainelRef = '') => {
@@ -26490,6 +26527,8 @@
 
             try {
                 const placaAlvoLimpa = String(placaSelecionada).toUpperCase().replace(/[^A-Z0-9]/g, '');
+                const nomeFormatado = formatarNomeProprio(nomeCompleto);
+                const dataHoraAtual = new Date().toISOString();
                 const docRef = doc(db, "painel_diario", dataSel);
                 const docSnap = await getDoc(docRef);
 
@@ -26506,8 +26545,9 @@
                         if (batePlaca && (!transporteSelecionado || transporteSelecionado === "" || transpRota === transporteSelecionado)) {
                             r.prestacao_impressa = true;
                             r.transporte_prestado = transpRota;
-                            r.conferente = nomeCompleto; // Nome + Sobrenome completo
-                            r.conferenteUid = uid;       // Chave única imutável do usuário
+                            r.conferente = nomeFormatado;          // Primeira letra maiúscula e restante minúscula
+                            r.conferenteUid = uid;                 // Chave única imutável do usuário
+                            r.data_hora_prestacao = dataHoraAtual; // Data e hora exatas da baixa
                             modificou = true;
                         }
                         return r;
@@ -26524,6 +26564,7 @@
                 alert("Erro ao baixar prestação.");
             }
         };
+
 
         // ================= 2. PROTOCOLO DE DEVOLUÇÃO / REENTREGAS =================
         document.getElementById('btn-gerar-pc-devolucao').addEventListener('click', async () => {
@@ -29386,6 +29427,43 @@
         window._dadosPrestacaoCache = null;
         window._diasPendentesAnterioresCache = [];
 
+        function formatarNomeProprio(nome) {
+            const limpo = String(nome || '').trim().replace(/\s+/g, ' ');
+            if (!limpo) return 'Sistema';
+            const preposicoes = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
+            return limpo
+                .toLowerCase()
+                .split(' ')
+                .map((palavra, idx) => {
+                    if (idx > 0 && preposicoes.has(palavra)) return palavra;
+                    return palavra.charAt(0).toUpperCase() + palavra.slice(1);
+                })
+                .join(' ');
+        }
+
+        function formatarDataHoraPrestacaoBR(valor) {
+            if (!valor) return 'Não registrada';
+            try {
+                let dt = null;
+                if (typeof valor?.toDate === 'function') {
+                    dt = valor.toDate();
+                } else if (typeof valor === 'object' && typeof valor.seconds === 'number') {
+                    dt = new Date(valor.seconds * 1000);
+                } else if (typeof valor === 'string') {
+                    if (/^\d{2}\/\d{2}\/\d{4}/.test(valor.trim())) return valor.trim();
+                    dt = new Date(valor);
+                } else if (valor instanceof Date) {
+                    dt = valor;
+                }
+                if (!dt || isNaN(dt.getTime())) return 'Não registrada';
+                const dataBR = dt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                const horaBR = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                return `${dataBR} às ${horaBR}`;
+            } catch (_) {
+                return 'Não registrada';
+            }
+        }
+
         // Função única de regra de negócio (garante 100% de igualdade entre a tela e o alerta de quinzenas)
         function avaliarRotaParaPrestacao(rota, notasDoDia, dataIso) {
             const tipoStatus = trimUpper(rota.status || "");
@@ -29455,14 +29533,15 @@
                     transporte: transporteStr, // Mantém vazio se não houver (não suja com "-")
                     percentApp,
                     cemPorcentoAss,
-                    conferente: rota.conferente || "Sistema",
-                    conferenteUid: rota.conferenteUid || ""
+                    conferente: formatarNomeProprio(rota.conferente || "Sistema"),
+                    conferenteUid: rota.conferenteUid || "",
+                    dataHoraPrestacao: rota.data_hora_prestacao || rota.dataHoraPrestacao || ""
                     
                 }
             };
         }
 
-                window._pcFiltroSoProntos = false;
+        window._pcFiltroSoProntos = false;
         window._pcTodosExpandidos = false;
         window._pcDocsMemoria = { dataIni: '', paineis: {}, notas: {} };
         const PC_JANELA_DIAS_PENDENCIAS = 365; // Varre até 12 meses em 2 consultas rápidas
@@ -29708,11 +29787,16 @@
                     let colConferente = '';
                     let colAcoes = '';
 
-                    if (!isPendente) {
+                                        if (!isPendente) {
                         const { uid: meuUid, nomeCompleto: meuNomeCompleto } = window.obterIdentidadeUsuarioAtual();
-                        const nomeQuebrado = c.conferente ? c.conferente.trim().split(/\s+/) : ['Sistema'];
-                        const nomeExibicao = nomeQuebrado.length > 1 ? `${nomeQuebrado[0]} ${nomeQuebrado[1]}` : nomeQuebrado[0];
-                        const confUpper = String(c.conferente || "SISTEMA").trim().toUpperCase();
+                        const nomeFormatado = formatarNomeProprio(c.conferente || 'Sistema');
+                        const partesNome = nomeFormatado.split(' ');
+                        const preps = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
+                        const nomeExibicao = partesNome.length > 2 && preps.has(partesNome[1])
+                            ? `${partesNome[0]} ${partesNome[1]} ${partesNome[2]}`
+                            : (partesNome.length > 1 ? `${partesNome[0]} ${partesNome[1]}` : partesNome[0]);
+
+                        const confUpper = nomeFormatado.toUpperCase();
                         const meuNomeUpper = String(meuNomeCompleto || "").trim().toUpperCase();
                         const uidRegistro = String(c.conferenteUid || "").trim();
 
@@ -29725,12 +29809,17 @@
                             temPermissao = Boolean(meuNomeUpper && (confUpper === meuNomeUpper || meuNomeUpper.startsWith(confUpper + ' ')));
                         }
 
-                        const confEsc = String(c.conferente || '').replace(/'/g, "\\'");
+                        const confEsc = nomeFormatado.replace(/'/g, "\\'");
                         const uidEsc = uidRegistro.replace(/'/g, "\\'");
+                        const dataHoraRaw = typeof c.dataHoraPrestacao === 'string'
+                            ? c.dataHoraPrestacao
+                            : (c.dataHoraPrestacao?.toDate ? c.dataHoraPrestacao.toDate().toISOString() : '');
+                        const dataHoraEsc = String(dataHoraRaw || '').replace(/'/g, "\\'");
+                        const dataHoraHint = formatarDataHoraPrestacaoBR(c.dataHoraPrestacao);
 
                         colConferente = `
                             <td>
-                                <span class="pc-conferente-chip" onclick="window.abrirPerfilConferente('${confEsc}', '${uidEsc}')" title="Ver perfil de ${c.conferente}">
+                                <span class="pc-conferente-chip" onclick="window.abrirPerfilConferente('${confEsc}', '${uidEsc}', '${dataHoraEsc}')" title="Conferente: ${nomeFormatado} | Prestado em: ${dataHoraHint}">
                                     <i class="ph-bold ph-user-circle" style="font-size: 14px; flex-shrink: 0;"></i>
                                     <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${nomeExibicao}</span>
                                 </span>
@@ -29739,6 +29828,7 @@
                         colAcoes = temPermissao
                             ? `<button type="button" class="btn btn-sm" onclick="window.desmarcarPrestacaoImpressa('${c.data}', '${placaSegura}', '${transpSeguro}')" style="background: rgba(239,68,68,0.14); color: var(--danger); border: 1px solid rgba(239,68,68,0.35); padding: 4px 9px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" title="Desfazer baixa"><i class="ph-bold ph-arrow-counter-clockwise"></i> Desfazer</button>`
                             : `<span style="color: var(--text-muted); font-size: 15px;" title="Baixado por outro conferente"><i class="ph-bold ph-lock-key"></i></span>`;
+
                     } else {
                         const btnAbrir = `<button type="button" class="btn btn-sm" onclick="window.carregarVeiculoNaPrestacao('${c.data}', '${placaSegura}', '${transpSeguro}')" style="background: rgba(59,130,246,0.14); color: var(--accent); border: 1px solid rgba(59,130,246,0.3); padding: 4px 9px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;" title="Carregar veículo no formulário acima"><i class="ph-bold ph-arrow-up-right"></i> Abrir</button>`;
                         const btnBaixar = c.cemPorcentoAss === '✅'
@@ -30083,7 +30173,6 @@
                 const transpAlvo = (transporteSelecionado === '-' ? '' : String(transporteSelecionado || '')).trim();
                 const docRef = doc(db, "painel_diario", dataSel);
                 const docSnap = await getDoc(docRef);
-
                 if (docSnap.exists()) {
                     let rotas = docSnap.data().rotas || [];
                     let modificou = false;
@@ -30100,6 +30189,8 @@
                             delete r.transporte_prestado;
                             delete r.conferente;
                             delete r.conferenteUid;
+                            delete r.data_hora_prestacao;
+                            delete r.dataHoraPrestacao;
                             modificou = true;
                         }
                         return r;
@@ -31603,9 +31694,10 @@
             return candidatos[0].dados;
         }
 
-        window.abrirPerfilConferente = async (nome, conferenteUid = '') => {
+        window.abrirPerfilConferente = async (nome, conferenteUid = '', dataHoraPrestacao = '') => {
             if (!nome || String(nome).trim().toUpperCase() === 'SISTEMA') {
-                alert('Esta prestação de contas foi processada automaticamente pelo sistema.');
+                const infoData = dataHoraPrestacao ? `\nPrestado em: ${formatarDataHoraPrestacaoBR(dataHoraPrestacao)}` : '';
+                alert(`Esta prestação de contas foi processada automaticamente pelo sistema.${infoData}`);
                 return;
             }
 
@@ -31613,7 +31705,19 @@
             const elNome = document.getElementById('pc-perfil-nome');
             const elCargo = document.getElementById('pc-perfil-cargo');
             const elFoto = document.getElementById('pc-perfil-foto');
+            const elDataHoraBox = document.getElementById('pc-perfil-datahora');
+            const elDataHoraVal = document.getElementById('pc-perfil-datahora-val');
             if (!modal) return;
+
+            const nomeInicialFmt = typeof formatarNomeProprio === 'function' ? formatarNomeProprio(nome) : nome;
+
+            if (elDataHoraBox) {
+                const textoDataHora = typeof formatarDataHoraPrestacaoBR === 'function'
+                    ? formatarDataHoraPrestacaoBR(dataHoraPrestacao)
+                    : (dataHoraPrestacao || 'Não registrada');
+                if (elDataHoraVal) elDataHoraVal.textContent = textoDataHora;
+                elDataHoraBox.style.display = 'flex';
+            }
 
             const gerarAvatarFallback = (txt) => (
                 typeof window.obterAvatarSeguro === 'function'
@@ -31621,27 +31725,30 @@
                     : `https://ui-avatars.com/api/?name=${encodeURIComponent(txt)}&background=2563eb&color=fff&size=150`
             );
 
-            // Estado inicial imediato enquanto busca
-            if (elNome) elNome.innerText = nome;
+            if (elNome) elNome.innerText = nomeInicialFmt;
             if (elCargo) elCargo.innerText = "Buscando dados...";
-            if (elFoto) elFoto.src = gerarAvatarFallback(nome);
+            if (elFoto) elFoto.src = gerarAvatarFallback(nomeInicialFmt);
 
             modal.classList.add('active');
 
             try {
-                const usuario = await buscarUsuarioConferenteSeguro(nome, conferenteUid);
+                const usuario = await buscarUsuarioConferenteSeguro(nomeInicialFmt, conferenteUid);
 
                 if (usuario) {
-                    const nomeCompleto = `${usuario.nome || ''} ${usuario.sobrenome || ''}`.trim() || nome;
-                    if (elNome) elNome.innerText = nomeCompleto;
+                    const nomeCompletoBruto = `${usuario.nome || ''} ${usuario.sobrenome || ''}`.trim() || nomeInicialFmt;
+                    const nomeCompletoFmt = typeof formatarNomeProprio === 'function'
+                        ? formatarNomeProprio(nomeCompletoBruto)
+                        : nomeCompletoBruto;
+
+                    if (elNome) elNome.innerText = nomeCompletoFmt;
                     if (elCargo) elCargo.innerText = usuario.setor || "Conferente";
 
                     if (elFoto) {
                         const fotoFinal = typeof window.obterAvatarSeguro === 'function'
-                            ? window.obterAvatarSeguro(nomeCompleto, usuario.foto)
-                            : (usuario.foto || gerarAvatarFallback(nomeCompleto));
+                            ? window.obterAvatarSeguro(nomeCompletoFmt, usuario.foto)
+                            : (usuario.foto || gerarAvatarFallback(nomeCompletoFmt));
 
-                        elFoto.onerror = () => { elFoto.src = gerarAvatarFallback(nomeCompleto); };
+                        elFoto.onerror = () => { elFoto.src = gerarAvatarFallback(nomeCompletoFmt); };
                         elFoto.src = fotoFinal;
                     }
                 } else {
@@ -31652,6 +31759,7 @@
                 if (elCargo) elCargo.innerText = "Conferente / Responsável";
             }
         };
+
 
         // ================= GERADOR DE PLANILHA DE PERNOITES (EXATAMENTE IGUAL AO PAINEL) =================
         window.gerarPlanilhaPernoitesExcel = async () => {
@@ -38825,7 +38933,7 @@
             modal.classList.add('active');
         };
 
-        // ================= EXPORTAÇÃO EXCEL ESTILIZADA POR ABA E PERÍODO =================
+                // ================= EXPORTAÇÃO EXCEL ESTILIZADA POR ABA E PERÍODO =================
         window.gerarImpressaoPeriodo = async () => {
             const dInicio = document.getElementById('imp-data-inicio')?.value;
             const dFim = document.getElementById('imp-data-fim')?.value;
@@ -38922,6 +39030,8 @@
                         if (tipoExport === 'pendentes' && foiPrestado) return;
                         if (tipoExport === 'concluidos' && !foiPrestado) return;
 
+                        const dataHoraRaw = rota.data_hora_prestacao || rota.dataHoraPrestacao || "";
+
                         registros.push({
                             data: dataFmt,
                             status: foiPrestado ? "PRESTADO" : "PENDENTE",
@@ -38934,7 +39044,8 @@
                             regiao: rota.regiao || "Sem rota def.",
                             percentApp: `${percentApp}%`,
                             cemPorcentoAss: cemPorcentoAss,
-                            conferente: foiPrestado ? (rota.conferente || "Sistema") : "-"
+                            conferente: foiPrestado ? formatarNomeProprio(rota.conferente || "Sistema") : "-",
+                            dataHoraPrestacao: foiPrestado ? formatarDataHoraPrestacaoBR(dataHoraRaw) : "-"
                         });
                     });
                 }
@@ -39019,12 +39130,12 @@
                 <body>
                     <table>
                         <tr>
-                            <td colspan="12" style="background-color: ${tema.bannerBg}; color: #ffffff; font-size: 13pt; font-weight: bold; text-align: center; padding: 12px; border: 1px solid ${tema.bannerBg}; height: 34px;">
+                            <td colspan="13" style="background-color: ${tema.bannerBg}; color: #ffffff; font-size: 13pt; font-weight: bold; text-align: center; padding: 12px; border: 1px solid ${tema.bannerBg}; height: 34px;">
                                 ${tema.titulo} — ${dIniBR} ATÉ ${dFimBR}
                             </td>
                         </tr>
                         <tr>
-                            <td colspan="12" style="background-color: ${tema.subBg}; color: ${tema.subTxt}; font-size: 10pt; font-weight: bold; text-align: center; padding: 6px; height: 24px;">
+                            <td colspan="13" style="background-color: ${tema.subBg}; color: ${tema.subTxt}; font-size: 10pt; font-weight: bold; text-align: center; padding: 6px; height: 24px;">
                                 ${textoResumo}
                             </td>
                         </tr>
@@ -39041,6 +39152,7 @@
                             <th style="width: 75px;">% APP</th>
                             <th style="width: 110px;">100% ASSIN.</th>
                             <th style="width: 150px;">CONFERENTE</th>
+                            <th style="width: 165px;">DATA/HORA PRESTAÇÃO</th>
                         </tr>`;
 
                 registros.forEach((r, idx) => {
@@ -39066,6 +39178,7 @@
                             <td style="background-color: ${bgLinha}; text-align: center; font-weight: bold;">${r.percentApp}</td>
                             <td style="${estiloAss}">${r.cemPorcentoAss}</td>
                             <td style="background-color: ${bgLinha}; text-align: center;">${r.conferente}</td>
+                            <td style="background-color: ${bgLinha}; text-align: center;">${r.dataHoraPrestacao}</td>
                         </tr>`;
                 });
 
@@ -39088,6 +39201,7 @@
                 hideLoader();
             }
         };
+
 
         // ================= 3. TERMO / INFORMAÇÃO DE CANHOTO FALTANDO (SELEÇÃO POR VIAGEM) =================
         window._notasDisponiveisCanhotoFaltando = [];
@@ -45951,6 +46065,8 @@
                 `;
             }
         };
+
+
     </script>
 </body>
 
