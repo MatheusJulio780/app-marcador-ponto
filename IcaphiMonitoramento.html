@@ -12310,7 +12310,7 @@
                 <div class="header-left">
                     <div class="header-icon-box"><i class="ph-bold ph-chart-bar"></i></div>
                     <div class="header-title-wrap">
-                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.15.3</span></h2>
+                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.15.4</span></h2>
                         <span class="header-subtitle">Acompanhamento de rotas e entregas em tempo real</span>
                     </div>
                 </div>
@@ -21825,16 +21825,14 @@
             const pern = notasViagem.filter(n => trimUpper(n.status).includes('PERNOITE')).length;
             const pen = Math.max(0, qtdNf - real);
 
-            const notasEntreguesViagem = notasViagem.filter(n => ['ENTREGUE', 'REALIZADA'].includes(trimUpper(n.status)));
-            const qtdEntreguesViagem = notasEntreguesViagem.length;
-            const notasComApp = notasEntreguesViagem.filter(n => n.app && String(n.app).trim() !== '').length;
-            const notasComAss = notasEntreguesViagem.filter(n => trimUpper(n.app) === 'ASSINATURA').length;
+            // Lógica original de % APP e 100% sobre o total de notas da viagem (qtdNf)
+            const excecoesApp = ['REENTREGA', 'DEVOLUÇÃO', 'DEVOLUCAO', 'SINISTRADA', 'PERNOITE'];
+            const notasComApp = notasViagem.filter(n => (n.app && String(n.app).trim() !== '') || excecoesApp.includes(trimUpper(n.status))).length;
+            const percentApp = qtdNf > 0 ? Math.round((notasComApp / qtdNf) * 100) : 0;
 
-            const percentApp = qtdEntreguesViagem > 0 ? Math.round((notasComApp / qtdEntreguesViagem) * 100) : 0;
+            const notasComAss = notasViagem.filter(n => trimUpper(n.app) === 'ASSINATURA' || excecoesApp.includes(trimUpper(n.status))).length;
+            const cemPorcento = (qtdNf > 0 && notasComAss === qtdNf) ? '✅' : '❌';
             const stRota = calcularStatusLista(notasViagem, rotaSaida?.status || '');
-            const rotaEncerrada = (stRota === 'VEÍCULO VAZIO' || stRota === 'FINALIZADO');
-            const cemPorcento = (rotaEncerrada && qtdNf > 0 && (qtdEntreguesViagem === 0 || notasComAss === qtdEntreguesViagem)) ? '✅' : '❌';
-
 
             const pernoiteDiasFuturos = [];
             const pernoiteDiasAnteriores = [];
@@ -24648,15 +24646,14 @@
                             let vRegiao = rota.regiao ? `<span class="clickable-cell" onclick="window.abrirModalRegiao('${rota.regiao}', '${placaRef}', '${transpRotaStr}', event)">${rota.regiao}</span>` : "";
                             let vRealizada = realizada > 0 ? `<span class="clickable-cell" onclick="window.abrirModalDetalhes('${placaRef}', 'ENTREGUE')">${realizada}</span>` : ""; let vPalete = (rota.vale_palete && rota.vale_palete !== "0" && trimUpper(rota.vale_palete) !== "NÃO") ? rota.vale_palete : ""; let vQtde = (rota.qtde && rota.qtde !== "0") ? rota.qtde : "";
 
-                            const notasEntreguesApp = notasPlaca.filter(n => ['ENTREGUE', 'REALIZADA'].includes(trimUpper(n.status)));
-                            const qtdEntreguesApp = notasEntreguesApp.length;
-                            const notasComApp = notasEntreguesApp.filter(n => n.app && String(n.app).trim() !== "").length;
-                            const notasComAss = notasEntreguesApp.filter(n => trimUpper(n.app) === 'ASSINATURA').length;
-
-                            let percentApp = qtdEntreguesApp > 0 ? Math.round((notasComApp / qtdEntreguesApp) * 100) : null;
+                            // Lógica original de % APP e 100% sobre o total de notas da carga (qtd_nf)
+                            const excecoesApp = ['REENTREGA', 'DEVOLUÇÃO', 'SINISTRADA', 'PERNOITE'];
+                            let notasComApp = notasPlaca.filter(n => (n.app && String(n.app).trim() !== "") || excecoesApp.includes(trimUpper(n.status))).length;
+                            let percentApp = qtd_nf > 0 ? Math.round((notasComApp / qtd_nf) * 100) : 0;
+                            let notasComAss = notasPlaca.filter(n => trimUpper(n.app) === 'ASSINATURA' || excecoesApp.includes(trimUpper(n.status))).length;
                             let cemPorcentoAss = "";
-                            if ((stRotaCalc === "VEÍCULO VAZIO" || stRotaCalc === "FINALIZADO") && qtd_nf > 0) {
-                                cemPorcentoAss = (qtdEntreguesApp === 0 || notasComAss === qtdEntreguesApp) ? "✅" : "";
+                            if (stRotaCalc === "VEÍCULO VAZIO" || stRotaCalc === "FINALIZADO" || stRotaCalc === "PERNOITE") {
+                                cemPorcentoAss = (qtd_nf > 0 && notasComAss === qtd_nf) ? "✅" : "";
                             }
 
                             let ultimaHoraRota = "--:--";
@@ -24697,7 +24694,7 @@
                                 parcial: teveParcialBool ? 'SIM' : '',
                                 pendente: pendente > 0 ? pendente : '',
                                 realizada: realizada > 0 ? realizada : '',
-                                app: percentApp !== null ? `${percentApp}%` : '',
+                                app: percentApp > 0 ? `${percentApp}%` : '',
                                 cemAss: cemPorcentoAss || '',
                                 palete: vPalete || '',
                                 qtde: vQtde || ''
@@ -24741,7 +24738,7 @@
                                 </td>
                                 <td class="hide-mobile" style="font-weight:700;">${vPendente}</td>
                                 <td class="hide-mobile" style="color:var(--success); font-weight:700;">${vRealizada}</td>
-                                <td class="hide-mobile" style="font-weight:700;">${percentApp !== null && percentApp < 100 ? `<span class="clickable-cell" style="text-decoration: underline; cursor: pointer;" onclick="window.abrirModalDetalhes('${placaRef}', 'SEM_APP')" title="Ver notas entregues que estão sem comprovante no sistema">${percentApp}%</span>` : (percentApp === 100 ? '100%' : '')}</td>
+                                <td class="hide-mobile" style="font-weight:700;">${percentApp > 0 && percentApp < 100 ? `<span class="clickable-cell" style="text-decoration: underline; cursor: pointer;" onclick="window.abrirModalDetalhes('${placaRef}', 'SEM_APP')" title="Ver notas entregues que estão sem comprovante no sistema">${percentApp}%</span>` : (percentApp === 100 ? '100%' : '')}</td>
                                 <td class="hide-mobile" align="center">${cemPorcentoAss}</td>
                                 <td class="hide-mobile">${vPalete}</td>
                                 <td class="hide-mobile">${vQtde}</td>
@@ -24855,6 +24852,7 @@
 
             } catch (e) { console.error("Erro no painel:", e); hideLoader(); }
         });
+
 
         // Armazena uma lista de status que estão ativos ao mesmo tempo
         window.statusFiltrosMultiplos = [];
