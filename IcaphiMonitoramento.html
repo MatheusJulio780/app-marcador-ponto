@@ -12310,7 +12310,7 @@
                 <div class="header-left">
                     <div class="header-icon-box"><i class="ph-bold ph-chart-bar"></i></div>
                     <div class="header-title-wrap">
-                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.15.4</span></h2>
+                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.15.5</span></h2>
                         <span class="header-subtitle">Acompanhamento de rotas e entregas em tempo real</span>
                     </div>
                 </div>
@@ -51367,6 +51367,753 @@
             confAplicarEstadoPainelV6();
         };
 
+                // ============================================================================
+        // CONFERÊNCIA — PATCH 7:
+        // Unifica Painel Geral (KPIs + Widgets + Tabela Mensal + Modal) pelo ciclo
+        // de pagamento: 1ª Quin = Dia 05 (emissões 16–31 mês ant.) |
+        //               2ª Quin = Dia 20 (emissões 01–15 mês atual)
+        // ============================================================================
+
+        function confCriarIndicesAuditoriaV7() {
+            const mapCteImport = {};
+            const mapNfsImport = {};
+            const mapPagoCte = {};
+            const mapPagoNfe = {};
+            const setEstornoCte = new Set();
+            const setEstornoNfe = new Set();
+
+            for (const bucket of Object.values(confState.cache.cte)) {
+                for (const it of Object.values(bucket || {})) {
+                    if (it?.num) mapCteImport[String(it.num)] = true;
+                }
+            }
+            for (const bucket of Object.values(confState.cache.nfs)) {
+                for (const it of Object.values(bucket || {})) {
+                    if (it?.num) mapNfsImport[String(it.num)] = true;
+                }
+            }
+            for (const bucket of Object.values(confState.cache.pifpaf)) {
+                for (const it of Object.values(bucket || {})) {
+                    if (!it) continue;
+                    const nd = it.nd ? String(it.nd) : '';
+                    const va = confRound2(it.va ?? Math.abs(it.mt || 0));
+                    if (it.tp === 'Cte' && nd) mapPagoCte[nd] = confRound2((mapPagoCte[nd] || 0) + va);
+                    else if (it.tp === 'Nfe' && nd) mapPagoNfe[nd] = confRound2((mapPagoNfe[nd] || 0) + va);
+                    else if (it.tp === 'Estorno Cte' && nd) setEstornoCte.add(nd);
+                    else if (it.tp === 'Estorno Nfe' && nd) setEstornoNfe.add(nd);
+                }
+            }
+
+            return { mapCteImport, mapNfsImport, mapPagoCte, mapPagoNfe, setEstornoCte, setEstornoNfe };
+        }
+
+        function confCalcularRepasseCicloV7(anoNum, mesNum, diaPag, idx) {
+            const pad = (n) => String(n).padStart(2, '0');
+            const mmPag = pad(mesNum);
+            const ultDiaPag = new Date(anoNum, mesNum, 0).getDate();
+
+            let emIni, emFim, emLabel, emLabelCurto, vencIni, vencFim, ymEmissao, anoOrig, mesOrig, quinOrig;
+            if (diaPag === 5) {
+                anoOrig = mesNum === 1 ? anoNum - 1 : anoNum;
+                mesOrig = mesNum === 1 ? 12 : mesNum - 1;
+                quinOrig = '2';
+                const mmOrig = pad(mesOrig);
+                const ultDiaOrig = new Date(anoOrig, mesOrig, 0).getDate();
+                ymEmissao = `${anoOrig}-${mmOrig}`;
+                emIni = `${ymEmissao}-16`;
+                emFim = `${ymEmissao}-${pad(ultDiaOrig)}`;
+                emLabel = `2ª Quin. ${CONF_MESES_NOMES[mesOrig]}/${anoOrig} (16 a ${ultDiaOrig}/${mmOrig})`;
+                emLabelCurto = `Emissões 16–${ultDiaOrig}/${mmOrig}`;
+                vencIni = `${anoNum}-${mmPag}-01`;
+                vencFim = `${anoNum}-${mmPag}-15`;
+            } else {
+                anoOrig = anoNum;
+                mesOrig = mesNum;
+                quinOrig = '1';
+                ymEmissao = `${anoNum}-${mmPag}`;
+                emIni = `${ymEmissao}-01`;
+                emFim = `${ymEmissao}-15`;
+                emLabel = `1ª Quin. ${CONF_MESES_NOMES[mesNum]}/${anoNum} (01 a 15/${mmPag})`;
+                emLabelCurto = `Emissões 01–15/${mmPag}`;
+                vencIni = `${anoNum}-${mmPag}-16`;
+                vencFim = `${anoNum}-${mmPag}-${pad(ultDiaPag)}`;
+            }
+
+            // 1. Extrato Pif Paf com repasse/vencimento nesta quinzena (Dia 05 ou Dia 20)
+            let qtdCtePago = 0, valCtePago = 0;
+            let qtdNfPago = 0, valNfPago = 0;
+            let qtdEstorno = 0, valEstornoCte = 0, valEstornoNfe = 0;
+            let qtdRess = 0, valRessarc = 0;
+            let valDebitos = 0, qtdDebitosNaoVistos = 0;
+            let valIssExtrato = 0, valPagoSapZP = 0;
+            let qtdNaoImportados = 0;
+            const debitosItens = [];
+
+            for (const bucket of Object.values(confState.cache.pifpaf)) {
+                for (const it of Object.values(bucket || {})) {
+                    if (!it) continue;
+                    const dtRep = confObterDataRepasseEfetivaV3(it);
+                    if (!dtRep || dtRep < vencIni || dtRep > vencFim) continue;
+
+                    const tp = it.tp || 'Outros';
+                    const nd = it.nd ? String(it.nd) : '';
+                    const va = confRound2(it.va ?? Math.abs(it.mt || 0));
+
+                    if (tp === 'Cte') {
+                        qtdCtePago++;
+                        valCtePago = confRound2(valCtePago + va);
+                        if (!nd || !idx.mapCteImport[nd]) qtdNaoImportados++;
+                    } else if (tp === 'Nfe') {
+                        qtdNfPago++;
+                        valNfPago = confRound2(valNfPago + va);
+                        if (!nd || !idx.mapNfsImport[nd]) qtdNaoImportados++;
+                    } else if (tp === 'Estorno Cte') {
+                        qtdEstorno++;
+                        valEstornoCte = confRound2(valEstornoCte + va);
+                    } else if (tp === 'Estorno Nfe') {
+                        qtdEstorno++;
+                        valEstornoNfe = confRound2(valEstornoNfe + va);
+                    } else if (tp === 'Debito') {
+                        valDebitos = confRound2(valDebitos + va);
+                        if (!it.visto) qtdDebitosNaoVistos++;
+                        debitosItens.push({
+                            ref: it.ref || it.sap || 'Sem ref.',
+                            txt: it.txt || '',
+                            data: confFmtDataBR(dtRep),
+                            valor: va
+                        });
+                    } else if (tp === 'Ressarcimento') {
+                        qtdRess++;
+                        valRessarc = confRound2(valRessarc + va);
+                    } else if (tp === 'ISS') {
+                        valIssExtrato = confRound2(valIssExtrato + Math.abs(it.mt ?? it.vr ?? 0));
+                    } else if (tp === 'Pagamento') {
+                        valPagoSapZP = confRound2(valPagoSapZP + va);
+                    }
+                }
+            }
+
+            // 2. Emitidos na base (CT-e + NFs ativas) da quinzena de referência que gera este pagamento
+            let qtdCteEmit = 0, valCteEmitido = 0, qtdPendentes = 0;
+            for (const it of Object.values(confState.cache.cte[ymEmissao] || {})) {
+                if (!it?.emissao || it.emissao < emIni || it.emissao > emFim) continue;
+                const num = String(it.num || '');
+                const em = confRound2(it.total);
+                const pg = confRound2(idx.mapPagoCte[num] || 0);
+                qtdCteEmit++;
+                valCteEmitido = confRound2(valCteEmitido + em);
+                if (idx.setEstornoCte.has(num) || pg <= 0 || Math.abs(pg - em) > CONF_TOLERANCIA_VAL) {
+                    qtdPendentes++;
+                }
+            }
+
+            let qtdNfEmit = 0, valNfEmitido = 0, valNfIssBase = 0;
+            for (const it of Object.values(confState.cache.nfs[ymEmissao] || {})) {
+                if (!it?.emissao || it.emissao < emIni || it.emissao > emFim) continue;
+                if (confNormStr(it.sit) === 'CANCELADA') continue;
+                const num = String(it.num || '');
+                const liq = confRound2(it.liq);
+                const iss = confRound2(it.iss);
+                const em = confRound2(it.valorEmissao ?? (liq + iss));
+                const pg = confRound2(idx.mapPagoNfe[num] || 0);
+                qtdNfEmit++;
+                valNfEmitido = confRound2(valNfEmitido + em);
+                valNfIssBase = confRound2(valNfIssBase + iss);
+                if (idx.setEstornoNfe.has(num) || pg <= 0 || Math.abs(pg - em) > CONF_TOLERANCIA_VAL) {
+                    qtdPendentes++;
+                }
+            }
+
+            const pagoCteLiquido = confRound2(valCtePago - valEstornoCte);
+            const pagoNfLiquido = confRound2(valNfPago - valEstornoNfe);
+            const valEstorno = confRound2(valEstornoCte + valEstornoNfe);
+            const subtotalExtrato = confRound2(pagoCteLiquido + pagoNfLiquido);
+            const valorRecebido = confRound2(subtotalExtrato - valDebitos + valRessarc);
+            const totalEmitidoBase = confRound2(valCteEmitido + valNfEmitido);
+            const diferencaExtratoEmit = (totalEmitidoBase === 0 && subtotalExtrato === 0)
+                ? 0
+                : confRound2(subtotalExtrato - totalEmitidoBase);
+
+            return {
+                anoNum,
+                mesNum,
+                diaPag,
+                dataPagBR: `${pad(diaPag)}/${mmPag}/${anoNum}`,
+                anoOrig: String(anoOrig),
+                mesOrig: pad(mesOrig),
+                quinOrig,
+                emLabel,
+                emLabelCurto,
+                qtdCtePago,
+                valCtePago,
+                pagoCteLiquido,
+                qtdNfPago,
+                valNfPago,
+                pagoNfLiquido,
+                qtdEstorno,
+                valEstorno,
+                subtotalExtrato,
+                debitosItens,
+                qtdDebitos: debitosItens.length,
+                qtdDebitosNaoVistos,
+                valDebitos,
+                qtdRess,
+                valRessarc,
+                valIssExtrato,
+                valPagoSapZP,
+                valorRecebido,
+                qtdCteEmit,
+                valCteEmitido,
+                qtdNfEmit,
+                valNfEmitido,
+                valNfIssBase,
+                totalEmitidoBase,
+                diferencaExtratoEmit,
+                qtdPendentes,
+                qtdNaoImportados,
+                temMovimento: (qtdCtePago + qtdNfPago + qtdCteEmit + qtdNfEmit + debitosItens.length + qtdRess + qtdEstorno) > 0
+            };
+        }
+
+        function confConstruirDadosPainelCicloV7() {
+            const anoNum = parseInt(confState.anoSelecionado, 10);
+            const qSel = confState.quinzenaSelecionada;
+            const idx = confCriarIndicesAuditoriaV7();
+
+            const painel = [];
+            const todosRepassesAno = [];
+
+            for (let m = 1; m <= 12; m++) {
+                const mm = String(m).padStart(2, '0');
+                const repsMes = [];
+
+                if (qSel === 'ALL' || qSel === '1') {
+                    const r05 = confCalcularRepasseCicloV7(anoNum, m, 5, idx);
+                    repsMes.push(r05);
+                    todosRepassesAno.push(r05);
+                }
+                if (qSel === 'ALL' || qSel === '2') {
+                    const r20 = confCalcularRepasseCicloV7(anoNum, m, 20, idx);
+                    repsMes.push(r20);
+                    todosRepassesAno.push(r20);
+                }
+
+                const emitidoCte = confRound2(repsMes.reduce((s, r) => s + r.valCteEmitido, 0));
+                const emitidoNf = confRound2(repsMes.reduce((s, r) => s + r.valNfEmitido, 0));
+                const totalEmitido = confRound2(emitidoCte + emitidoNf);
+
+                const pagoCte = confRound2(repsMes.reduce((s, r) => s + r.pagoCteLiquido, 0));
+                const pagoNf = confRound2(repsMes.reduce((s, r) => s + r.pagoNfLiquido, 0));
+                const totalPago = confRound2(pagoCte + pagoNf);
+
+                const diferenca = (totalEmitido === 0 && totalPago === 0) ? 0 : confRound2(totalPago - totalEmitido);
+                const debitos = confRound2(repsMes.reduce((s, r) => s + r.valDebitos, 0));
+                const ressarcimentos = confRound2(repsMes.reduce((s, r) => s + r.valRessarc, 0));
+                const valorRecebido = confRound2(repsMes.reduce((s, r) => s + r.valorRecebido, 0));
+
+                const qtdCteExt = repsMes.reduce((s, r) => s + r.qtdCtePago, 0);
+                const qtdNfExt = repsMes.reduce((s, r) => s + r.qtdNfPago, 0);
+                const qtdPendentes = repsMes.reduce((s, r) => s + r.qtdPendentes, 0);
+                const qtdNaoImportados = repsMes.reduce((s, r) => s + r.qtdNaoImportados, 0);
+                const qtdDebitosNaoVistos = repsMes.reduce((s, r) => s + r.qtdDebitosNaoVistos, 0);
+
+                const refEmissaoTxt = repsMes.length === 1
+                    ? `Dia ${String(repsMes[0].diaPag).padStart(2, '0')}/${mm} • ${repsMes[0].emLabelCurto}`
+                    : `${repsMes[0].emLabelCurto} + ${repsMes[1].emLabelCurto.replace('Emissões ', '')}`;
+
+                painel.push({
+                    mesNum: mm,
+                    mesNome: CONF_MESES_NOMES[m],
+                    refEmissaoTxt,
+                    emitidoCte,
+                    emitidoNf,
+                    totalEmitido,
+                    pagoCte,
+                    pagoNf,
+                    totalPago,
+                    diferenca,
+                    debitos,
+                    ressarcimentos,
+                    valorRecebido,
+                    qtdCteExt,
+                    qtdNfExt,
+                    qtdPendentes,
+                    qtdNaoImportados,
+                    qtdDebitosNaoVistos,
+                    repasses: repsMes
+                });
+            }
+
+            confState.painelMensal = painel;
+
+            const linhasPeriodo = confState.mesSelecionado === 'ALL'
+                ? painel
+                : painel.filter(m => m.mesNum === confState.mesSelecionado);
+
+            const repassesPeriodo = confState.mesSelecionado === 'ALL'
+                ? todosRepassesAno
+                : todosRepassesAno.filter(r => String(r.mesNum).padStart(2, '0') === confState.mesSelecionado);
+
+            const resumoPag = {
+                repasses: repassesPeriodo,
+                totalCtePago: confRound2(repassesPeriodo.reduce((s, r) => s + r.pagoCteLiquido, 0)),
+                totalNfPago: confRound2(repassesPeriodo.reduce((s, r) => s + r.pagoNfLiquido, 0)),
+                totalEstorno: confRound2(repassesPeriodo.reduce((s, r) => s + r.valEstorno, 0)),
+                totalSubtotalExtrato: confRound2(repassesPeriodo.reduce((s, r) => s + r.subtotalExtrato, 0)),
+                totalDebitos: confRound2(repassesPeriodo.reduce((s, r) => s + r.valDebitos, 0)),
+                totalRessarc: confRound2(repassesPeriodo.reduce((s, r) => s + r.valRessarc, 0)),
+                totalRecebido: confRound2(repassesPeriodo.reduce((s, r) => s + r.valorRecebido, 0)),
+                totalEmitidoBase: confRound2(repassesPeriodo.reduce((s, r) => s + r.totalEmitidoBase, 0))
+            };
+
+            return { painel, linhasPeriodo, resumoPag };
+        }
+
+        function confRenderizarPainelMensalV7() {
+            if (confState.role !== 'ADMIN') return;
+            confSincronizarClassesShellV6(true);
+
+            const alertStrip = document.getElementById('conf-painel-alert-strip');
+            if (alertStrip) alertStrip.remove();
+
+            const { linhasPeriodo: linhasBase, resumoPag } = confConstruirDadosPainelCicloV7();
+            const tbody = document.getElementById('tbody-conf-painel-mensal');
+            const tfoot = document.getElementById('tfoot-conf-painel-mensal');
+            const tabela = document.getElementById('tabela-conf-painel-mensal');
+            const panelEl = document.getElementById('conf-panel-painel');
+            if (!tbody || !tfoot || !panelEl) return;
+
+            const sub = document.getElementById('conf-painel-ano-sub');
+            let subCiclo = 'Recebimentos Dia 05 (16–31 mês ant.) + Dia 20 (01–15 mês atual)';
+            if (confState.quinzenaSelecionada === '1') {
+                subCiclo = '1ª Quinzena • Pagamento Dia 05 (Emissões 16–31 do mês anterior)';
+            } else if (confState.quinzenaSelecionada === '2') {
+                subCiclo = '2ª Quinzena • Pagamento Dia 20 (Emissões 01–15 do mês atual)';
+            }
+            if (sub) {
+                sub.textContent = `Exercício ${confState.anoSelecionado} — ${subCiclo}`;
+            }
+
+            const temMovimentoMes = (m) => (m.totalEmitido > 0 || m.totalPago > 0 || m.debitos > 0 || m.ressarcimentos > 0);
+            const linhasAtivas = linhasBase.filter(temMovimentoMes);
+            const mesesVazios = linhasBase.filter(m => !temMovimentoMes(m));
+            const linhasExibidas = (confState.mesSelecionado !== 'ALL' || confState.mostrarMesesVazios)
+                ? linhasBase
+                : linhasAtivas;
+
+            // Controles do header da tabela (Compacta | Detalhada + Vazios)
+            const cardHead = panelEl.querySelector('.conf-card-head');
+            if (cardHead) {
+                const oldBtn = document.getElementById('btn-conf-toggle-meses-vazios');
+                if (oldBtn && oldBtn.parentElement === cardHead) oldBtn.remove();
+
+                let actionsWrap = document.getElementById('conf-v6-head-actions');
+                if (!actionsWrap) {
+                    actionsWrap = document.createElement('div');
+                    actionsWrap.id = 'conf-v6-head-actions';
+                    actionsWrap.className = 'conf-v6-head-actions';
+                    cardHead.appendChild(actionsWrap);
+                }
+
+                const mostrarBtnVazios = confState.mesSelecionado === 'ALL' && mesesVazios.length > 0 && mesesVazios.length < 12;
+                actionsWrap.innerHTML = `
+                    <div class="conf-v6-seg" title="Alternar entre visão resumida e completa">
+                        <button type="button" class="${!confState.painelVisaoDetalhada ? 'active' : ''}" onclick="window.setVisaoTabelaPainelConf(false)">Compacta</button>
+                        <button type="button" class="${confState.painelVisaoDetalhada ? 'active' : ''}" onclick="window.setVisaoTabelaPainelConf(true)">Detalhada</button>
+                    </div>
+                    ${mostrarBtnVazios ? `
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="window.toggleMesesVaziosPainelConf()" style="font-size:11px;padding:4px 9px;">
+                            <i class="ph-bold ${confState.mostrarMesesVazios ? 'ph-eye-slash' : 'ph-calendar'}"></i>
+                            ${confState.mostrarMesesVazios ? 'Ocultar vazios' : `+${mesesVazios.length} vazios`}
+                        </button>
+                    ` : ''}
+                `;
+            }
+
+            if (tabela) {
+                tabela.classList.toggle('is-compact-v6', !confState.painelVisaoDetalhada);
+            }
+
+            let totEmCte = 0, totEmNf = 0, totEm = 0;
+            let totPgCte = 0, totPgNf = 0, totPg = 0;
+            let totDif = 0, totDeb = 0, totQtdCteExt = 0, totQtdNfExt = 0, totNaoVistos = 0;
+
+            linhasBase.forEach(m => {
+                totEmCte = confRound2(totEmCte + m.emitidoCte);
+                totEmNf = confRound2(totEmNf + m.emitidoNf);
+                totEm = confRound2(totEm + m.totalEmitido);
+                totPgCte = confRound2(totPgCte + m.pagoCte);
+                totPgNf = confRound2(totPgNf + m.pagoNf);
+                totPg = confRound2(totPg + m.totalPago);
+                totDif = confRound2(totDif + m.diferenca);
+                totDeb = confRound2(totDeb + m.debitos);
+                totQtdCteExt += m.qtdCteExt;
+                totQtdNfExt += m.qtdNfExt;
+                totNaoVistos += m.qtdDebitosNaoVistos;
+            });
+
+            // Atualiza os 2 widgets dinâmicos (Repasses + Comparativo Emitido x Pago) com a mesma competência
+            confRenderizarWidgetsPainelV6(panelEl, linhasAtivas, resumoPag, totPgCte, totPgNf, totDeb);
+
+            // Renderiza tabela mensal
+            if (linhasExibidas.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="10" class="tc" style="padding:32px 20px;color:var(--text-muted);">
+                            <div style="font-weight:800;font-size:13px;margin-bottom:6px;">Nenhum movimento encontrado para este período de recebimento.</div>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="window.abrirModalImportarConferencia()">
+                                <i class="ph-bold ph-upload-simple"></i> Importar Planilhas
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                tbody.innerHTML = linhasExibidas.map(m => {
+                    const vazio = !temMovimentoMes(m);
+                    let dotCls = '';
+                    let pill = '<span class="conf-pill muted">Sem Movimento</span>';
+
+                    if (!vazio) {
+                        if (Math.abs(m.diferenca) <= CONF_TOLERANCIA_VAL && m.qtdPendentes === 0 && m.qtdNaoImportados === 0) {
+                            dotCls = 'ok';
+                            pill = '<span class="conf-pill ok"><i class="ph-bold ph-check-circle"></i> Quitado</span>';
+                        } else if (m.totalPago === 0) {
+                            dotCls = 'bad';
+                            pill = `<span class="conf-pill bad">Em Aberto (${m.qtdPendentes})</span>`;
+                        } else if (m.qtdPendentes === 0 && m.qtdNaoImportados > 0) {
+                            dotCls = 'warn';
+                            pill = `<span class="conf-pill warn">${m.qtdNaoImportados} s/ Importar</span>`;
+                        } else if (m.qtdPendentes > 0) {
+                            dotCls = 'warn';
+                            pill = `<span class="conf-pill warn">${m.qtdPendentes} Pend.</span>`;
+                        } else {
+                            dotCls = 'ok';
+                            pill = '<span class="conf-pill ok">Conferido</span>';
+                        }
+                    }
+
+                    const corDif = m.diferenca < -CONF_TOLERANCIA_VAL
+                        ? 'color:#dc2626;'
+                        : (m.diferenca > CONF_TOLERANCIA_VAL ? 'color:#d97706;' : '');
+
+                    const subEm = m.totalEmitido > 0 ? `<span class="conf-v6-cell-sub">CT-e ${confFmtBRL(m.emitidoCte)} • NF ${confFmtBRL(m.emitidoNf)}</span>` : '';
+                    const subPg = m.totalPago > 0 ? `<span class="conf-v6-cell-sub">CT-e ${confFmtBRL(m.pagoCte)} • NF ${confFmtBRL(m.pagoNf)}</span>` : '';
+
+                    return `
+                        <tr class="conf-painel-row-click ${vazio ? 'is-empty-month' : ''}" onclick="window.abrirMesNoPainelConf('${m.mesNum}')">
+                            <td>
+                                <span class="conf-mes-cell">
+                                    <span class="conf-mes-dot ${dotCls}"></span>
+                                    <div>
+                                        <strong>${confEscHtml(m.mesNome)}</strong>
+                                        <span style="display:block;font-size:10px;color:var(--text-muted);font-weight:600;">${confEscHtml(m.refEmissaoTxt)}</span>
+                                    </div>
+                                </span>
+                            </td>
+                            <td class="tr">${confFmtCellValV4(m.emitidoCte)}</td>
+                            <td class="tr">${confFmtCellValV4(m.emitidoNf)}</td>
+                            <td class="tr">${confFmtCellValV4(m.totalEmitido, true)}${subEm}</td>
+                            <td class="tr">${confFmtCellValV4(m.pagoCte)}</td>
+                            <td class="tr">${confFmtCellValV4(m.pagoNf)}</td>
+                            <td class="tr">${confFmtCellValV4(m.totalPago, true, m.totalPago > 0 ? 'color:#059669;' : '')}${subPg}</td>
+                            <td class="tr">${confFmtCellValV4(m.diferenca, true, corDif)}</td>
+                            <td class="tr">${confFmtCellValV4(m.debitos, true, m.debitos > 0 ? 'color:#dc2626;' : '')}</td>
+                            <td class="tc">${pill}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            const corTotDif = totDif < -CONF_TOLERANCIA_VAL ? 'color:#dc2626;' : (totDif > CONF_TOLERANCIA_VAL ? 'color:#d97706;' : '');
+            tfoot.innerHTML = `
+                <tr>
+                    <td>TOTAL (${confState.anoSelecionado})</td>
+                    <td class="tr">${confFmtBRL(totEmCte)}</td>
+                    <td class="tr">${confFmtBRL(totEmNf)}</td>
+                    <td class="tr">${confFmtBRL(totEm)}</td>
+                    <td class="tr">${confFmtBRL(totPgCte)}</td>
+                    <td class="tr">${confFmtBRL(totPgNf)}</td>
+                    <td class="tr" style="color:#059669;">${confFmtBRL(totPg)}</td>
+                    <td class="tr" style="${corTotDif}">${confFmtBRL(totDif)}</td>
+                    <td class="tr" style="color:#dc2626;">${confFmtBRL(totDeb)}</td>
+                    <td class="tc"></td>
+                </tr>
+            `;
+
+            // Textos contextuais dos 4 KPIs (100% alinhados à mesma janela de recebimento)
+            let pillPag = 'Dia 05 / 20';
+            let subEmitidoExtra = '';
+            if (confState.quinzenaSelecionada === '1') {
+                pillPag = confState.mesSelecionado !== 'ALL' ? `Dia 05/${confState.mesSelecionado}` : 'Dia 05';
+                if (confState.mesSelecionado !== 'ALL' && linhasBase[0]?.repasses?.[0]) {
+                    subEmitidoExtra = ` (${linhasBase[0].repasses[0].emLabelCurto})`;
+                }
+            } else if (confState.quinzenaSelecionada === '2') {
+                pillPag = confState.mesSelecionado !== 'ALL' ? `Dia 20/${confState.mesSelecionado}` : 'Dia 20';
+                if (confState.mesSelecionado !== 'ALL' && linhasBase[0]?.repasses?.[0]) {
+                    subEmitidoExtra = ` (${linhasBase[0].repasses[0].emLabelCurto})`;
+                }
+            }
+
+            const strip = document.getElementById('conf-kpis-strip');
+            if (!strip) return;
+
+            strip.innerHTML = `
+                <div class="conf-kpi-v6 is-accent-ok" onclick="window.abrirModalPagamentoConferencia()" title="Clique para detalhar os recebimentos do Dia 05 e Dia 20">
+                    <div class="conf-kpi-v6-ico ok"><i class="ph-bold ph-wallet"></i></div>
+                    <div class="conf-kpi-v6-body">
+                        <div class="conf-kpi-v6-top">
+                            <span class="conf-kpi-v6-lbl">Pagamento Recebido</span>
+                            <span class="conf-kpi-v6-pill">${confEscHtml(pillPag)}</span>
+                        </div>
+                        <span class="conf-kpi-v6-val" style="color:#059669;">${confEscHtml(confFmtBRL(resumoPag.totalRecebido))}</span>
+                        <span class="conf-kpi-v6-sub">Extrato ${confFmtBRL(totPg)} − Déb. ${confFmtBRL(totDeb)}</span>
+                    </div>
+                </div>
+
+                <div class="conf-kpi-v6" onclick="window.mudarAbaConferencia('pifpaf')" title="Abrir Extrato Pif Paf">
+                    <div class="conf-kpi-v6-ico teal"><i class="ph-bold ph-bank"></i></div>
+                    <div class="conf-kpi-v6-body">
+                        <span class="conf-kpi-v6-lbl">Pago no Extrato</span>
+                        <span class="conf-kpi-v6-val">${confEscHtml(confFmtBRL(totPg))}</span>
+                        <span class="conf-kpi-v6-sub">${totQtdCteExt} CT-es • ${totQtdNfExt} NFs${confEscHtml(subEmitidoExtra)}</span>
+                    </div>
+                </div>
+
+                <div class="conf-kpi-v6" onclick="window.mudarAbaConferencia('cte')" title="Abrir aba CT-e">
+                    <div class="conf-kpi-v6-ico"><i class="ph-bold ph-file-text"></i></div>
+                    <div class="conf-kpi-v6-body">
+                        <span class="conf-kpi-v6-lbl">Total Emitido (Ref.)</span>
+                        <span class="conf-kpi-v6-val">${confEscHtml(confFmtBRL(totEm))}</span>
+                        <span class="conf-kpi-v6-sub">CT-e ${confFmtBRL(totEmCte)} • NF ${confFmtBRL(totEmNf)}</span>
+                    </div>
+                </div>
+
+                <div class="conf-kpi-v6" onclick="window.mudarAbaConferencia('debitos')" title="Abrir aba Débitos">
+                    <div class="conf-kpi-v6-ico bad"><i class="ph-bold ph-warning-octagon"></i></div>
+                    <div class="conf-kpi-v6-body">
+                        <span class="conf-kpi-v6-lbl">Débitos Descontados</span>
+                        <span class="conf-kpi-v6-val" style="color:#dc2626;">${confEscHtml(confFmtBRL(totDeb))}</span>
+                        <span class="conf-kpi-v6-sub">${totNaoVistos > 0 ? `${totNaoVistos} pendente(s) de visto` : 'Todos marcados como visto'}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Atualiza o modal de Pagamentos para usar exatamente o mesmo motor V7
+        window.abrirModalPagamentoConferencia = function () {
+            if (confState.role !== 'ADMIN') return;
+            const modal = document.getElementById('modal-conf-pagamento-detalhe');
+            const body = document.getElementById('conf-pag-modal-body');
+            const tit = document.getElementById('conf-pag-modal-titulo');
+            if (!modal || !body) return;
+
+            const { resumoPag: resumo } = confConstruirDadosPainelCicloV7();
+            const labelPeriodo = confState.mesSelecionado === 'ALL'
+                ? `Ano ${confState.anoSelecionado} (Todos os Meses)`
+                : `${CONF_MESES_NOMES[parseInt(confState.mesSelecionado, 10)]}/${confState.anoSelecionado}` +
+                  (confState.quinzenaSelecionada === '1' ? ' — Dia 05' : (confState.quinzenaSelecionada === '2' ? ' — Dia 20' : ' — Mês Completo (Dia 05 e Dia 20)'));
+
+            if (tit) {
+                tit.innerHTML = `<i class="ph-bold ph-money" style="color: #059669;"></i> Pagamentos — ${confEscHtml(labelPeriodo)}`;
+            }
+
+            const resumoTopHtml = `
+                <div class="conf-pag-resumo-top">
+                    <div class="conf-pag-mini-stat">
+                        <small>CT-e + NF no Extrato</small>
+                        <strong>${confFmtBRL(resumo.totalSubtotalExtrato)}</strong>
+                    </div>
+                    <div class="conf-pag-mini-stat">
+                        <small>(-) Débitos Descontados</small>
+                        <strong style="color:#dc2626;">-${confFmtBRL(resumo.totalDebitos)}</strong>
+                    </div>
+                    <div class="conf-pag-mini-stat">
+                        <small>(+) Ressarcimentos</small>
+                        <strong style="color:#059669;">+${confFmtBRL(resumo.totalRessarc)}</strong>
+                    </div>
+                    <div class="conf-pag-mini-stat" style="border-color:rgba(16,185,129,0.45);background:rgba(16,185,129,0.08);">
+                        <small style="color:#059669;">Total Recebido</small>
+                        <strong style="color:#059669;">${confFmtBRL(resumo.totalRecebido)}</strong>
+                    </div>
+                </div>
+            `;
+
+            if (confState.mesSelecionado !== 'ALL') {
+                body.innerHTML = `
+                    ${resumoTopHtml}
+                    <div class="conf-pag-grid">
+                        ${resumo.repasses.map(confRenderCardRepasseHtmlV3).join('')}
+                    </div>
+                `;
+            } else {
+                const linhasMes = [];
+                for (let m = 1; m <= 12; m++) {
+                    const r05 = resumo.repasses.find(x => x.mesNum === m && x.diaPag === 5);
+                    const r20 = resumo.repasses.find(x => x.mesNum === m && x.diaPag === 20);
+                    if (!r05?.temMovimento && !r20?.temMovimento) continue;
+                    const debMes = confRound2((r05?.valDebitos || 0) + (r20?.valDebitos || 0));
+                    const totMes = confRound2((r05?.valorRecebido || 0) + (r20?.valorRecebido || 0));
+                    const mm = String(m).padStart(2, '0');
+                    linhasMes.push(`
+                        <tr class="conf-painel-row-click" onclick="window.abrirDetalheMesPagamento('${mm}')">
+                            <td><strong>${confEscHtml(CONF_MESES_NOMES[m])}</strong></td>
+                            <td class="tr">${confFmtBRL(r05?.valorRecebido || 0)}</td>
+                            <td class="tr">${confFmtBRL(r20?.valorRecebido || 0)}</td>
+                            <td class="tr" style="color:#dc2626;">-${confFmtBRL(debMes)}</td>
+                            <td class="tr" style="color:#059669;font-weight:900;">${confFmtBRL(totMes)}</td>
+                        </tr>
+                    `);
+                }
+
+                body.innerHTML = `
+                    ${resumoTopHtml}
+                    <div class="conf-card">
+                        <div class="conf-card-head">
+                            <div>
+                                <h3>Consolidado de Recebimentos — ${confState.anoSelecionado}</h3>
+                                <span>Baseado no Extrato Pif Paf (Dia 05 e Dia 20) • Clique no mês para detalhar</span>
+                            </div>
+                        </div>
+                        <div class="conf-table-wrap">
+                            <table class="conf-table">
+                                <thead>
+                                    <tr>
+                                        <th>MÊS DO RECEBIMENTO</th>
+                                        <th class="tr">DIA 05 (16–31 ANT.)</th>
+                                        <th class="tr">DIA 20 (01–15 MÊS)</th>
+                                        <th class="tr">DÉBITOS DESC.</th>
+                                        <th class="tr">TOTAL RECEBIDO</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${linhasMes.join('') || `<tr><td colspan="5" class="tc" style="padding:20px;color:var(--text-muted);">Sem repasses registrados neste exercício.</td></tr>`}</tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }
+
+            modal.style.display = 'flex';
+        };
+
+        // Ao clicar em um mês no Painel Geral, abre a aba CT-e já ajustada para a quinzena de emissão correspondente
+        window.abrirMesNoPainelConf = async function (mesNum) {
+            const anoEl = document.getElementById('conf-filtro-ano');
+            const mesEl = document.getElementById('conf-filtro-mes');
+            const quinEl = document.getElementById('conf-filtro-quinzena');
+
+            let targetAno = confState.anoSelecionado;
+            let targetMes = mesNum;
+            let targetQuin = confState.quinzenaSelecionada;
+
+            if (confState.quinzenaSelecionada === '1') {
+                // Pagamento Dia 05 do mês M -> Emissões da 2ª quinzena do mês M-1
+                const mInt = parseInt(mesNum, 10);
+                if (mInt === 1) {
+                    targetAno = String(parseInt(confState.anoSelecionado, 10) - 1);
+                    targetMes = '12';
+                } else {
+                    targetMes = String(mInt - 1).padStart(2, '0');
+                }
+                targetQuin = '2';
+            } else if (confState.quinzenaSelecionada === '2') {
+                // Pagamento Dia 20 do mês M -> Emissões da 1ª quinzena do mês M
+                targetQuin = '1';
+            }
+
+            if (anoEl && targetAno !== confState.anoSelecionado) {
+                if (!Array.from(anoEl.options).some(o => o.value === targetAno)) {
+                    const opt = document.createElement('option');
+                    opt.value = targetAno;
+                    opt.textContent = targetAno;
+                    anoEl.appendChild(opt);
+                }
+                anoEl.value = targetAno;
+                confState.anoSelecionado = targetAno;
+                await confCarregarAnoV2(targetAno, false);
+            }
+
+            if (mesEl) mesEl.value = targetMes;
+            if (quinEl) quinEl.value = targetQuin;
+            confState.mesSelecionado = targetMes;
+            confState.quinzenaSelecionada = targetQuin;
+
+            confAtualizarBadgesAbas();
+            window.mudarAbaConferencia('cte');
+        };
+
+        window.setVisaoTabelaPainelConf = function (detalhada) {
+            confState.painelVisaoDetalhada = Boolean(detalhada);
+            confRenderizarPainelMensalV7();
+        };
+
+        window.toggleMesesVaziosPainelConf = function () {
+            confState.mostrarMesesVazios = !confState.mostrarMesesVazios;
+            confRenderizarPainelMensalV7();
+        };
+
+        function confAplicarEstadoPainelV7() {
+            if (confState.role === 'ADMIN' && confState.abaAtiva === 'painel') {
+                confRenderizarPainelMensalV7();
+            } else {
+                confSincronizarClassesShellV6(false);
+            }
+        }
+
+        // Reconecta todos os fluxos de navegação/atualização para usar o Painel V7
+        const _origMudarAbaV6 = window.mudarAbaConferencia;
+        window.mudarAbaConferencia = function (aba) {
+            _origMudarAbaV6(aba);
+            confAplicarEstadoPainelV7();
+        };
+
+        const _origAlterarPerV6 = window.aoAlterarPeriodoConferencia;
+        window.aoAlterarPeriodoConferencia = async function () {
+            await _origAlterarPerV6();
+            confAplicarEstadoPainelV7();
+        };
+
+        const _origDesbloquearV6 = window.desbloquearConferencia;
+        window.desbloquearConferencia = async function () {
+            await _origDesbloquearV6();
+            confAplicarEstadoPainelV7();
+        };
+
+        const _origProcImportV6 = window.processarImportacaoConferencia;
+        window.processarImportacaoConferencia = async function () {
+            await _origProcImportV6();
+            confAplicarEstadoPainelV7();
+        };
+
+        const _origApagarItemV6 = window.apagarItemConferencia;
+        window.apagarItemConferencia = async function (tipo, ym, chave, descricao) {
+            await _origApagarItemV6(tipo, ym, chave, descricao);
+            confAplicarEstadoPainelV7();
+        };
+
+        const _origApagarPerV6 = window.executarExclusaoPeriodoConf;
+        window.executarExclusaoPeriodoConf = async function () {
+            await _origApagarPerV6();
+            confAplicarEstadoPainelV7();
+        };
+
+        const _origLimparDupV6 = window.limparDuplicatasConferencia;
+        window.limparDuplicatasConferencia = async function () {
+            await _origLimparDupV6();
+            confAplicarEstadoPainelV7();
+        };
+
+        window.abrirDetalheMesPagamento = function (mm) {
+            const mesEl = document.getElementById('conf-filtro-mes');
+            const quinEl = document.getElementById('conf-filtro-quinzena');
+            if (mesEl) mesEl.value = mm;
+            if (quinEl) quinEl.value = 'ALL';
+            confState.mesSelecionado = mm;
+            confState.quinzenaSelecionada = 'ALL';
+            confAtualizarBadgesAbas();
+            confRenderizarPainelMensalV7();
+            window.abrirModalPagamentoConferencia();
+        };
 
     </script>
 </body>
