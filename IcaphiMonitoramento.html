@@ -12191,6 +12191,114 @@
         }
     }
 
+        /* ===== CONFERÊNCIA — PATCH 8: LARGURA TOTAL NO PAINEL E ALTURA TOTAL NAS TABELAS ===== */
+
+    /* 1. Painel Geral ocupando a largura inteira da tela (sem travar em 1380px) */
+    .conf-shell.is-painel-v6 {
+        max-width: 100% !important;
+        width: 100% !important;
+        gap: 14px !important;
+    }
+
+    .conf-kpis-strip.is-painel-v6 {
+        gap: 12px !important;
+    }
+
+    .conf-kpi-v6 {
+        padding: 14px 18px !important;
+    }
+
+    .conf-v6-grid {
+        grid-template-columns: 1fr 1.25fr !important;
+        gap: 14px !important;
+    }
+
+    .conf-v6-widget {
+        padding: 16px 18px !important;
+        min-height: 190px;
+    }
+
+    #conf-panel-painel.active {
+        display: flex !important;
+        flex-direction: column;
+        gap: 14px;
+        flex: 1 1 auto;
+    }
+
+    #conf-panel-painel .conf-card {
+        flex: 1 1 auto;
+    }
+
+    /* 2. Abas de Tabela (CT-e, NFs, Extrato Pif Paf e Débitos) ocupando até a base da tela */
+    #view-conferencia.conf-mode-table-full {
+        height: 100vh !important;
+        max-height: 100vh !important;
+        overflow: hidden !important;
+    }
+
+    #view-conferencia.conf-mode-table-full #conf-main-content {
+        height: 100% !important;
+        min-height: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+    }
+
+    #view-conferencia.conf-mode-table-full .content-container.conf-content-scroll {
+        flex: 1 1 0 !important;
+        min-height: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+        padding: 10px 14px 12px !important;
+    }
+
+    #view-conferencia.conf-mode-table-full .conf-shell {
+        flex: 1 1 0 !important;
+        min-height: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 8px !important;
+    }
+
+    #view-conferencia.conf-mode-table-full .conf-subview.active {
+        flex: 1 1 0 !important;
+        min-height: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 8px !important;
+    }
+
+    #view-conferencia.conf-mode-table-full .conf-subview.active > .conf-card {
+        flex: 1 1 0 !important;
+        min-height: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        overflow: hidden !important;
+    }
+
+    #view-conferencia.conf-mode-table-full .conf-table-scroll-y {
+        flex: 1 1 0 !important;
+        min-height: 260px !important;
+        max-height: none !important;
+        overflow: auto !important;
+    }
+
+    /* Em telas menores (mobile/tablet), mantém rolagem natural da página */
+    @media (max-width: 900px) {
+        #view-conferencia.conf-mode-table-full,
+        #view-conferencia.conf-mode-table-full #conf-main-content,
+        #view-conferencia.conf-mode-table-full .content-container.conf-content-scroll {
+            height: auto !important;
+            max-height: none !important;
+            overflow-y: auto !important;
+        }
+        #view-conferencia.conf-mode-table-full .conf-table-scroll-y {
+            max-height: 75vh !important;
+        }
+    }
 
     </style>
 </head>
@@ -12310,7 +12418,7 @@
                 <div class="header-left">
                     <div class="header-icon-box"><i class="ph-bold ph-chart-bar"></i></div>
                     <div class="header-title-wrap">
-                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.15.5</span></h2>
+                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.15.6</span></h2>
                         <span class="header-subtitle">Acompanhamento de rotas e entregas em tempo real</span>
                     </div>
                 </div>
@@ -52114,6 +52222,73 @@
             confRenderizarPainelMensalV7();
             window.abrirModalPagamentoConferencia();
         };
+
+                // ============================================================================
+        // CONFERÊNCIA — PATCH 8:
+        // 1. Seleciona automaticamente Ano, Mês e Quinzena atuais ao abrir/desbloquear
+        // 2. Alterna classe de altura total nas abas de tabela (CT-e, NFs, Extrato, Débitos)
+        // ============================================================================
+
+        function confAplicarPeriodoAtualV8() {
+            const agora = new Date();
+            const anoAtual = String(agora.getFullYear());
+            const mesAtual = String(agora.getMonth() + 1).padStart(2, '0');
+            const quinAtual = agora.getDate() <= 15 ? '1' : '2';
+
+            confState.anoSelecionado = anoAtual;
+            confState.mesSelecionado = mesAtual;
+            confState.quinzenaSelecionada = quinAtual;
+
+            const anoEl = document.getElementById('conf-filtro-ano');
+            const mesEl = document.getElementById('conf-filtro-mes');
+            const quinEl = document.getElementById('conf-filtro-quinzena');
+
+            if (anoEl) {
+                if (!Array.from(anoEl.options).some(o => o.value === anoAtual)) {
+                    const opt = document.createElement('option');
+                    opt.value = anoAtual;
+                    opt.textContent = anoAtual;
+                    anoEl.appendChild(opt);
+                }
+                anoEl.value = anoAtual;
+            }
+            if (mesEl) mesEl.value = mesAtual;
+            if (quinEl) quinEl.value = quinAtual;
+        }
+
+        function confSincronizarLayoutViewportV8() {
+            const viewEl = document.getElementById('view-conferencia');
+            if (!viewEl) return;
+            const modoTabelaCheia = Boolean(confState.role) && confState.abaAtiva !== 'painel';
+            viewEl.classList.toggle('conf-mode-table-full', modoTabelaCheia);
+        }
+
+        // Garante que ao desbloquear (Admin ou Débitos 2160) abra sempre no mês e quinzena atuais
+        const _origDesbloquearV7 = window.desbloquearConferencia;
+        window.desbloquearConferencia = async function () {
+            confAplicarPeriodoAtualV8();
+            await _origDesbloquearV7();
+            if (confState.role) {
+                confSincronizarLayoutViewportV8();
+                confAtualizarBadgesAbas();
+            }
+        };
+
+        const _origBloquearV7 = window.bloquearConferencia;
+        window.bloquearConferencia = function () {
+            _origBloquearV7();
+            document.getElementById('view-conferencia')?.classList.remove('conf-mode-table-full');
+            confAplicarPeriodoAtualV8();
+        };
+
+        const _origMudarAbaV7 = window.mudarAbaConferencia;
+        window.mudarAbaConferencia = function (aba) {
+            _origMudarAbaV7(aba);
+            confSincronizarLayoutViewportV8();
+        };
+
+        // Pré-seleciona o mês e a quinzena atuais já no carregamento inicial da página
+        confAplicarPeriodoAtualV8();
 
     </script>
 </body>
