@@ -12826,6 +12826,23 @@
         height: 110px;
     }
 
+    #tabela-editor-painel .drag-handle,
+    #tabela-editor-notas .drag-handle {
+        cursor: grab;
+        user-select: none;
+        text-align: center;
+    }
+
+    #tabela-editor-painel tr.dragging,
+    #tabela-editor-notas tr.dragging {
+        opacity: 0.45;
+        background: rgba(37, 99, 235, 0.14) !important;
+    }
+
+    #tabela-editor-painel tr.dragging .drag-handle,
+    #tabela-editor-notas tr.dragging .drag-handle {
+        cursor: grabbing;
+    }
 
     </style>
 </head>
@@ -12945,7 +12962,7 @@
                 <div class="header-left">
                     <div class="header-icon-box"><i class="ph-bold ph-chart-bar"></i></div>
                     <div class="header-title-wrap">
-                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.15.8/span></h2>
+                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.15.9/span></h2>
                         <span class="header-subtitle">Acompanhamento de rotas e entregas em tempo real</span>
                     </div>
                 </div>
@@ -16368,33 +16385,48 @@
                             <option value="Apoio">Apoio</option>
                             <option value="Seg. Viagem">Seg. Viagem</option>
                             <option value="Pernoite">Pernoite</option>
+                            <option value="Pernoite/Viagem">Pernoite/Viagem</option>
                         </select>
                     </div>
                     <div>
-                        <label style="font-weight: 700; font-size: 11px; color: var(--text-muted); display: block; margin-bottom: 4px;">PLACA ORIGEM (VEÍCULO COM PROBLEMA):</label>
+                        <label style="font-weight: 700; font-size: 11px; color: var(--text-muted); display: block; margin-bottom: 4px;">ROTA / PLACA ORIGEM:</label>
                         <select id="transbordo-origem" style="width: 100%;">
                             <option value="">Selecione a data primeiro...</option>
                         </select>
                     </div>
                     <div>
                         <label style="font-weight: 700; font-size: 11px; color: var(--text-muted); display: block; margin-bottom: 4px;">PLACA DESTINO (NOVO VEÍCULO):</label>
-                        <input type="text" id="transbordo-destino" placeholder="Ex: LRU3H16" style="text-transform: uppercase; font-weight: 800; width: 100%;">
+                        <input type="text" id="transbordo-destino" list="transbordo-placas-datalist" placeholder="Ex: LRU3H16" style="text-transform: uppercase; font-weight: 800; width: 100%;">
+                        <datalist id="transbordo-placas-datalist"></datalist>
                     </div>
                 </div>
 
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <label style="font-weight: 700; font-size: 11px; color: var(--text-muted);">ABRANGÊNCIA DA TRANSFERÊNCIA:</label>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; flex-wrap: wrap;">
+                    <label style="font-weight: 700; font-size: 11px; color: var(--text-muted); margin: 0;">ABRANGÊNCIA DA TRANSFERÊNCIA:</label>
                     <button type="button" id="btn-buscar-placas-transbordo" class="btn btn-sm btn-secondary" style="font-size: 11px; padding: 2px 10px;">Atualizar Lista</button>
                 </div>
 
-                <select id="transbordo-tipo" style="width: 100%; margin-bottom: 12px;">
-                    <option value="todas">Transferir TODAS as notas desta placa</option>
+                <select id="transbordo-tipo" style="width: 100%; margin-bottom: 10px;">
+                    <option value="todas">Transferir TODAS as notas ativas desta rota</option>
                     <option value="selecionar">Selecionar notas específicas</option>
                 </select>
+
+                <!-- ALERTA DE NOTAS JÁ ENTREGUES / ORIENTAÇÃO -->
+                <div id="transbordo-alerta-operacional" style="display: none; margin-bottom: 10px; padding: 8px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 700; background: rgba(245, 158, 11, 0.14); color: #b45309; border: 1px solid rgba(245, 158, 11, 0.35);"></div>
+
+                <!-- BOTÕES RÁPIDOS DE SELEÇÃO (VISÍVEL NO MODO "SELECIONAR") -->
+                <div id="transbordo-acoes-selecao" style="display: none; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; align-items: center;">
+                    <button type="button" class="btn btn-sm btn-warning" id="btn-trans-sel-pendentes" style="font-size: 11px; font-weight: 800; padding: 4px 10px;">
+                        <i class="ph ph-funnel"></i> Só Pendentes (Não Entregues)
+                    </button>
+                    <button type="button" class="btn btn-sm btn-secondary" id="btn-trans-sel-todas" style="font-size: 11px; font-weight: 700; padding: 4px 10px;">Marcar Todas</button>
+                    <button type="button" class="btn btn-sm btn-secondary" id="btn-trans-sel-limpar" style="font-size: 11px; font-weight: 700; padding: 4px 10px;">Limpar</button>
+                </div>
 
                 <!-- CONTAINER DE NOTAS EM 5 COLUNAS (GRID) -->
                 <div id="transbordo-lista-notas" style="display: none; max-height: 250px; overflow-y: auto; border: 1px solid var(--border-color); padding: 8px; border-radius: 6px; background: var(--bg-table-row-alt); grid-template-columns: repeat(5, 1fr); gap: 6px;">
                 </div>
+
 
                 <!-- BARRA DE TOTAIS -->
                 <div id="transbordo-totais" style="display: none; background: #e0e7ff; color: #1e3a8a; padding: 10px; border-radius: 6px; margin-top: 10px; font-size: 12px; font-weight: 700; justify-content: space-around; border: 1px solid #c7d2fe;">
@@ -16471,12 +16503,14 @@
 
     <!-- MODAL DE CONFIRMAÇÃO DO TRANSBORDO COM NOVA OPÇÃO -->
     <div class="modal-overlay" id="modal-confirm-transbordo" style="z-index: 1060;">
-        <div class="modal-content" style="width: 400px;">
+        <div class="modal-content" style="width: 460px; max-width: 94vw;">
             <div class="modal-header">
                 <h3>Dados do Novo Veículo</h3>
                 <button class="btn-close" id="close-confirm-transbordo">&times;</button>
             </div>
             <div class="modal-body">
+                <!-- RESUMO CLARO DO IMPACTO ANTES DE CONFIRMAR -->
+                <div id="transbordo-confirm-resumo" style="margin-bottom: 12px; padding: 10px 12px; border-radius: 8px; font-size: 11.5px; line-height: 1.45; border: 1px solid var(--border-color); background: var(--bg-panel);"></div>
                 <label style="font-weight: 700; font-size: 12px; color: var(--text-muted);">NOVO MOTORISTA:</label>
                 <input type="text" id="transbordo-novo-mot" placeholder="Nome completo..." style="text-transform: uppercase;">
 
@@ -27281,7 +27315,7 @@
             }
         });
 
-        document.getElementById('filtro-editor-painel').addEventListener('input', (e) => {
+        document.getElementById('filtro-editor-painel')?.addEventListener('input', (e) => {
             const termo = e.target.value.toLowerCase().trim();
             const linhas = tbodyPainel.querySelectorAll('tr');
 
@@ -27290,6 +27324,7 @@
                 tr.style.display = textoLinha.includes(termo) ? '' : 'none';
             });
         });
+
 
         // ================= SALVAR PAINEL BLINDADO (ANTI-ZERAMENTO + MERGE DE PRESTAÇÃO) =================
         document.getElementById('btn-salvar-editor-painel').addEventListener('click', async () => {
@@ -27491,16 +27526,56 @@
             reader.readAsArrayBuffer(file);
         });
 
-        // ================= DRAG AND DROP (ALTA PERFORMANCE) =================
+                // ================= DRAG AND DROP (ALTA PERFORMANCE — CORRIGIDO) =================
         function configurarDragAndDrop(tr) {
+            if (!tr || tr.dataset.dndBound === "true") return;
+            tr.dataset.dndBound = "true";
+            tr.draggable = false;
+
+            const liberarArraste = (target) => {
+                if (!target) return false;
+                if (target.closest('.drag-handle')) return true;
+                if (target.closest('[contenteditable="true"], input, select, textarea, button, a')) return false;
+                return true;
+            };
+
+            tr.addEventListener('mousedown', (e) => {
+                tr.draggable = liberarArraste(e.target);
+            });
+
+            tr.addEventListener('mouseup', () => {
+                tr.draggable = false;
+            });
+
+            tr.addEventListener('dragstart', (e) => {
+                if (!tr.draggable) {
+                    e.preventDefault();
+                    return;
+                }
+
+                // Garante que o container pai já tem o dragover ativo
+                const tabela = tr.closest('table');
+                if (tabela && tabela.id) {
+                    inicializarContainerDragAndDrop(`#${tabela.id}`);
+                }
+
+                tr.classList.add('dragging');
+                if (e.dataTransfer) {
+                    e.dataTransfer.effectAllowed = 'move';
+                    try { e.dataTransfer.setData('text/plain', 'row'); } catch (_) {}
+                }
+            });
+
             tr.addEventListener('dragend', () => {
                 tr.classList.remove('dragging');
+                tr.draggable = false;
+
                 if (tr.closest('#tabela-editor-notas')) {
                     window._notasEditorSujo = true;
-                    window._acoesSessaoNotas.add('MANUAL');
+                    window._acoesSessaoNotas?.add('MANUAL');
                 } else if (tr.closest('#tabela-editor-painel')) {
                     window._painelEditorSujo = true;
-                    window._acoesSessaoPainel.add('MANUAL');
+                    window._acoesSessaoPainel?.add('MANUAL');
                 }
             });
         }
@@ -27513,19 +27588,44 @@
 
             container.addEventListener('dragover', (e) => {
                 e.preventDefault();
-                const drag = container.querySelector('.dragging');
+                if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+
+                const drag = container.querySelector('tr.dragging');
                 if (!drag) return;
 
-                const siblings = [...container.querySelectorAll('tr:not(.dragging)')];
+                const siblings = [...container.querySelectorAll('tr:not(.dragging)')]
+                    .filter(s => s.style.display !== 'none');
 
-                let nextSibling = siblings.find(sibling => {
+                const nextSibling = siblings.find(sibling => {
                     const rect = sibling.getBoundingClientRect();
                     return e.clientY <= rect.top + (rect.height / 2);
                 });
 
-                container.insertBefore(drag, nextSibling);
+                if (nextSibling) {
+                    if (drag.nextElementSibling !== nextSibling) {
+                        container.insertBefore(drag, nextSibling);
+                    }
+                } else if (container.lastElementChild !== drag) {
+                    container.appendChild(drag);
+                }
+            });
+
+            container.addEventListener('drop', (e) => {
+                e.preventDefault();
             });
         }
+
+        const ativarContainersDragAndDrop = () => {
+            inicializarContainerDragAndDrop('#tabela-editor-notas');
+            inicializarContainerDragAndDrop('#tabela-editor-painel');
+        };
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', ativarContainersDragAndDrop);
+        } else {
+            ativarContainersDragAndDrop();
+        }
+
 
         document.addEventListener('DOMContentLoaded', () => {
             inicializarContainerDragAndDrop('#tabela-editor-notas');
@@ -29220,7 +29320,7 @@
             }
         });
 
-        // ================= MOTOR DE TRANSBORDO APRIMORADO (COM GUARDAR E 3 COLUNAS) =================
+                // ================= MOTOR DE TRANSBORDO CORRIGIDO E BLINDADO =================
         const modalTransbordo = document.getElementById('modal-transbordo');
         const modalConfirmTransbordo = document.getElementById('modal-confirm-transbordo');
         const modalListaGuardadas = document.getElementById('modal-lista-guardadas');
@@ -29228,10 +29328,132 @@
         // Armazenamento Local para Trocas Guardadas (Persiste mesmo se recarregar a página)
         window.transbordosGuardados = JSON.parse(localStorage.getItem('transbordos_guardados_v1') || '[]');
 
+        // Cache vivo da data aberta no modal (sempre sincronizado com o Firebase)
+        let _transbordoCache = {
+            data: '',
+            rotas: [],
+            notas: [],
+            opcoesOrigem: [],
+            notasDaRotaAtual: []
+        };
+
+        const _tbNorm = (v) => String(v ?? '').trim().toUpperCase();
+        const _tbPlaca = (v) => _tbNorm(v).replace(/[^A-Z0-9]/g, '');
+        const _tbHojeLocal = () => {
+            if (typeof window.obterDataLocalBR === 'function') return window.obterDataLocalBR();
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        };
+        const _tbParseNum = (v) => {
+            const s = String(v ?? '0').trim();
+            const n = s.includes(',') ? parseFloat(s.replace(/\./g, '').replace(',', '.')) : parseFloat(s);
+            return Number.isFinite(n) ? n : 0;
+        };
+        const _tbStatusFinalizado = (st) => ['ENTREGUE', 'REALIZADA', 'DEVOLUÇÃO', 'DEVOLUCAO', 'REENTREGA', 'SINISTRADA'].includes(_tbNorm(st));
+        const _tbStatusEntregue = (st) => ['ENTREGUE', 'REALIZADA'].includes(_tbNorm(st));
+
+        // Replica exatamente a regra de pertencimento de notas do renderPainelLive
+        function _tbFiltrarNotasDaRota(rota, rotasDoDia, notasDoDia) {
+            if (!rota) return [];
+            const placaOrigLimpa = _tbPlaca(rota.placa);
+            const placaTrocaLimpa = _tbPlaca(rota.troca);
+            const placaRef = placaTrocaLimpa || placaOrigLimpa;
+            if (!placaRef) return [];
+
+            const transpNumArray = String(rota.transporte || '').match(/\d+/g) || [];
+            const tipoViagemRota = _tbNorm(rota.status);
+            const isParadaRota = tipoViagemRota === 'PARADA';
+
+            const transpsDeOutrasRotasDaPlaca = [];
+            rotasDoDia.forEach(outra => {
+                if (outra === rota || !outra) return;
+                const pOutraRef = _tbPlaca(outra.troca) || _tbPlaca(outra.placa);
+                if (pOutraRef !== placaRef) return;
+                (String(outra.transporte || '').match(/\d+/g) || []).forEach(t => {
+                    if (!transpsDeOutrasRotasDaPlaca.includes(t)) transpsDeOutrasRotasDaPlaca.push(t);
+                });
+            });
+
+            const isApoioOuSplit = tipoViagemRota.includes('APOIO') || tipoViagemRota.includes('PERNOITE/VIAGEM') || tipoViagemRota.includes('SEG') || isParadaRota;
+            const placaOrigComMesmoTransp = (placaOrigLimpa !== placaRef) && rotasDoDia.some(outra => {
+                if (outra === rota || !outra) return false;
+                const pOutraRef = _tbPlaca(outra.troca) || _tbPlaca(outra.placa);
+                if (pOutraRef !== placaOrigLimpa) return false;
+                const transpOutra = String(outra.transporte || '').match(/\d+/g) || [];
+                return transpNumArray.length === 0 || transpOutra.some(t => transpNumArray.includes(t));
+            });
+            const permitirFallbackPlacaOrig = (placaOrigLimpa !== placaRef) && !isApoioOuSplit && !placaOrigComMesmoTransp;
+
+            return notasDoDia.filter(n => {
+                if (_tbNorm(n.status) === 'NÃO EMBARCADA' || _tbNorm(n.status) === 'NAO EMBARCADA') return false;
+                if (isParadaRota && transpNumArray.length === 0) return false;
+
+                const placaNotaLimpa = _tbPlaca(n.placa);
+                const viagemNota = String(n.viagem || '').trim();
+                const bateTransporte = transpNumArray.length > 0 && viagemNota !== '' && transpNumArray.some(t => viagemNota.includes(t));
+
+                const matchPlaca = (placaNotaLimpa === placaRef) || (permitirFallbackPlacaOrig && placaNotaLimpa === placaOrigLimpa && bateTransporte);
+                if (!matchPlaca) return false;
+
+                const tipoViagemNota = _tbNorm(n.tipo_viagem || n.status_viagem || '');
+                if (tipoViagemRota !== '' && tipoViagemRota !== 'SAIDA DIA' && tipoViagemRota !== 'SAÍDA DIA' && tipoViagemRota !== 'PERNOITE') {
+                    if (tipoViagemNota !== '' && tipoViagemNota !== tipoViagemRota) return false;
+                }
+
+                if (transpNumArray.length > 0) {
+                    if (viagemNota !== '') return bateTransporte;
+                    if (isParadaRota) return false;
+                    return true;
+                }
+
+                if (viagemNota !== '' && transpsDeOutrasRotasDaPlaca.some(t => viagemNota.includes(t))) {
+                    return false;
+                }
+                return true;
+            });
+        }
+
+        function _tbObterOpcaoSelecionada() {
+            const sel = document.getElementById('transbordo-origem');
+            if (!sel || sel.selectedIndex < 0) return null;
+            const opt = sel.options[sel.selectedIndex];
+            if (!opt || !opt.value) return null;
+            const idxOp = parseInt(opt.getAttribute('data-op-idx'), 10);
+            if (Number.isFinite(idxOp) && _transbordoCache.opcoesOrigem[idxOp]) {
+                return _transbordoCache.opcoesOrigem[idxOp];
+            }
+            return {
+                rotaIdx: -1,
+                placaAtiva: _tbPlaca(opt.value),
+                placaOrig: _tbPlaca(opt.getAttribute('data-orig') || opt.value),
+                status: 'Saida Dia',
+                transporte: '',
+                rotaObj: null
+            };
+        }
+
+        function _tbPopularDatalistPlacas() {
+            const dl = document.getElementById('transbordo-placas-datalist');
+            if (!dl) return;
+            const setPlacas = new Set();
+            Object.keys(window.placasCache || {}).forEach(p => {
+                const limpa = _tbPlaca(p);
+                if (limpa.length >= 7) setPlacas.add(limpa);
+            });
+            _transbordoCache.rotas.forEach(r => {
+                if (r?.placa) setPlacas.add(_tbPlaca(r.placa));
+                if (r?.troca) setPlacas.add(_tbPlaca(r.troca));
+            });
+            dl.innerHTML = Array.from(setPlacas).sort().map(p => `<option value="${p}"></option>`).join('');
+        }
+
         document.getElementById('btn-menu-transbordo').addEventListener('click', () => {
             modalTransbordo.classList.add('active');
-            const dataOperacao = document.getElementById('notas-data-select')?.value || new Date().toISOString().split('T')[0];
+            const dataOperacao = document.getElementById('mon-data-select')?.value
+                || document.getElementById('notas-data-select')?.value
+                || _tbHojeLocal();
             document.getElementById('transbordo-data').value = dataOperacao;
+            document.getElementById('transbordo-destino').value = '';
             atualizarPlacasTransbordo();
             atualizarBotaoGuardadas();
         });
@@ -29239,166 +29461,228 @@
         document.getElementById('close-transbordo').addEventListener('click', () => modalTransbordo.classList.remove('active'));
         document.getElementById('btn-cancelar-transbordo').addEventListener('click', () => modalTransbordo.classList.remove('active'));
 
-        if (document.getElementById('close-confirm-transbordo')) {
-            document.getElementById('close-confirm-transbordo').addEventListener('click', () => modalConfirmTransbordo.classList.remove('active'));
-        }
-        if (document.getElementById('btn-cancelar-confirm')) {
-            document.getElementById('btn-cancelar-confirm').addEventListener('click', () => modalConfirmTransbordo.classList.remove('active'));
-        }
+        document.getElementById('close-confirm-transbordo')?.addEventListener('click', () => modalConfirmTransbordo.classList.remove('active'));
+        document.getElementById('btn-cancelar-confirm')?.addEventListener('click', () => modalConfirmTransbordo.classList.remove('active'));
 
-        // Eventos de troca de tela/filtros
         document.getElementById('transbordo-data').addEventListener('change', () => {
             atualizarPlacasTransbordo();
             atualizarBotaoGuardadas();
         });
         document.getElementById('transbordo-origem').addEventListener('change', renderizarNotasTransbordo);
+        document.getElementById('transbordo-destino').addEventListener('input', (e) => {
+            e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        });
 
         document.getElementById('btn-buscar-placas-transbordo').addEventListener('click', (e) => {
             e.preventDefault();
             atualizarPlacasTransbordo();
         });
 
-        // Gerenciamento de Modal de Guardadas
         document.getElementById('btn-ver-guardadas').addEventListener('click', abrirModalGuardadas);
         document.getElementById('close-guardadas').addEventListener('click', () => modalListaGuardadas.classList.remove('active'));
         document.getElementById('btn-fechar-guardadas').addEventListener('click', () => modalListaGuardadas.classList.remove('active'));
 
-        // 1. LEITURA DE VEÍCULOS NA OPERAÇÃO
-        function atualizarPlacasTransbordo() {
-            const selectOrigem = document.getElementById('transbordo-origem');
-            selectOrigem.innerHTML = '<option value="">Analisando operação...</option>';
-
-            let placasEncontradas = new Map();
-
-            document.querySelectorAll('#tabela-monitoramento tbody tr, #tabela-operacao-notas tbody tr').forEach(tr => {
-                let colPlaca = tr.querySelector('[data-col="placa"], [data-live="placa"], .col-placa');
-                if (!colPlaca) colPlaca = tr.children[0];
-
-                if (colPlaca && colPlaca.textContent) {
-                    let placaRaw = colPlaca.textContent.trim().toUpperCase();
-                    if (!placaRaw || placaRaw.length < 5) return;
-
-                    let pOrig = placaRaw;
-                    let pAtiva = placaRaw;
-
-                    if (placaRaw.includes('TROCA;')) {
-                        let partes = placaRaw.split('TROCA;');
-                        pOrig = partes[0].trim();
-                        pAtiva = partes[1].trim();
-                    } else if (placaRaw.includes('TROCA:')) {
-                        let partes = placaRaw.split('TROCA:');
-                        pOrig = partes[0].trim();
-                        pAtiva = partes[1].trim();
-                    } else if (placaRaw.includes('-')) {
-                        let partes = placaRaw.split('-');
-                        if (partes.length === 2 && partes[0].length >= 5 && partes[1].length >= 5) {
-                            pOrig = partes[0].trim();
-                            pAtiva = partes[1].trim();
-                        }
-                    }
-
-                    pOrig = pOrig.replace(/[^A-Z0-9]/g, '');
-                    pAtiva = pAtiva.replace(/[^A-Z0-9]/g, '');
-
-                    if (pAtiva && pOrig) {
-                        placasEncontradas.set(pAtiva, pOrig);
-                    }
-                }
+        // Botões rápidos de seleção de notas
+        document.getElementById('btn-trans-sel-pendentes')?.addEventListener('click', () => {
+            document.querySelectorAll('.check-nf-transbordo').forEach(cb => {
+                cb.checked = cb.getAttribute('data-pendente') === '1';
             });
+            recalcularTotaisTransbordo();
+        });
+        document.getElementById('btn-trans-sel-todas')?.addEventListener('click', () => {
+            document.querySelectorAll('.check-nf-transbordo').forEach(cb => { cb.checked = true; });
+            recalcularTotaisTransbordo();
+        });
+        document.getElementById('btn-trans-sel-limpar')?.addEventListener('click', () => {
+            document.querySelectorAll('.check-nf-transbordo').forEach(cb => { cb.checked = false; });
+            recalcularTotaisTransbordo();
+        });
 
-            selectOrigem.innerHTML = '';
-            if (placasEncontradas.size === 0) {
-                selectOrigem.innerHTML = '<option value="">Nenhum veículo operando nesta data</option>';
-            } else {
-                selectOrigem.innerHTML = '<option value="">Selecione o veículo...</option>';
-                placasEncontradas.forEach((orig, ativa) => {
-                    selectOrigem.innerHTML += `<option value="${ativa}" data-orig="${orig}">${ativa}</option>`;
-                });
+        // 1. LEITURA DIRETA DO FIREBASE (POR ROTA REAL DO DIA)
+        async function atualizarPlacasTransbordo(preservarSelecao = null) {
+            const selectOrigem = document.getElementById('transbordo-origem');
+            const dataTransbordo = document.getElementById('transbordo-data').value;
+            selectOrigem.innerHTML = '<option value="">Carregando veículos do dia...</option>';
+
+            _transbordoCache = { data: dataTransbordo, rotas: [], notas: [], opcoesOrigem: [], notasDaRotaAtual: [] };
+            if (!dataTransbordo) {
+                selectOrigem.innerHTML = '<option value="">Selecione a data primeiro...</option>';
+                renderizarNotasTransbordo();
+                return;
             }
 
-            if (typeof renderizarNotasTransbordo === "function") renderizarNotasTransbordo();
+            try {
+                const [snapPainel, snapNotas] = await Promise.all([
+                    getDoc(doc(db, "painel_diario", dataTransbordo)),
+                    getDoc(doc(db, "notas_fiscais_diario", dataTransbordo))
+                ]);
+
+                const rotas = snapPainel.exists() ? (snapPainel.data().rotas || []) : [];
+                const notas = snapNotas.exists() ? (snapNotas.data().notas || []) : [];
+                _transbordoCache.rotas = rotas;
+                _transbordoCache.notas = notas;
+                _tbPopularDatalistPlacas();
+
+                const opcoes = [];
+                const placasCobertasPorRota = new Set();
+
+                rotas.forEach((rota, rotaIdx) => {
+                    if (!rota || (!rota.placa && !rota.troca)) return;
+                    const placaOrig = _tbPlaca(rota.placa);
+                    const placaTroca = _tbPlaca(rota.troca);
+                    const placaAtiva = placaTroca || placaOrig;
+                    if (!placaAtiva) return;
+
+                    const notasRota = _tbFiltrarNotasDaRota(rota, rotas, notas);
+                    placasCobertasPorRota.add(placaAtiva);
+
+                    if (notasRota.length === 0) return; // Não lista rotas já zeradas
+
+                    const qtdPend = notasRota.filter(n => !_tbStatusFinalizado(n.status)).length;
+                    const labelPlaca = placaTroca && placaOrig && placaTroca !== placaOrig
+                        ? `${placaAtiva} (troca de ${placaOrig})`
+                        : placaAtiva;
+                    const labelTransp = rota.transporte ? ` • Transp: ${rota.transporte}` : '';
+                    const labelPend = qtdPend < notasRota.length ? ` (${qtdPend} pend.)` : '';
+
+                    opcoes.push({
+                        rotaIdx,
+                        placaAtiva,
+                        placaOrig: placaOrig || placaAtiva,
+                        status: rota.status || 'Saida Dia',
+                        transporte: String(rota.transporte || '').trim(),
+                        rotaObj: rota,
+                        qtdNotas: notasRota.length,
+                        label: `${labelPlaca} — ${rota.status || 'Sem Status'} • ${notasRota.length} NFs${labelPend}${labelTransp}`
+                    });
+                });
+
+                // Inclui placas que têm notas ativas no Firebase mas não estão em nenhuma linha do painel
+                const notasOrfasPorPlaca = new Map();
+                notas.forEach(n => {
+                    if (_tbNorm(n.status) === 'NÃO EMBARCADA' || _tbNorm(n.status) === 'NAO EMBARCADA') return;
+                    const p = _tbPlaca(n.placa);
+                    if (!p || placasCobertasPorRota.has(p)) return;
+                    notasOrfasPorPlaca.set(p, (notasOrfasPorPlaca.get(p) || 0) + 1);
+                });
+                notasOrfasPorPlaca.forEach((qtd, p) => {
+                    opcoes.push({
+                        rotaIdx: -1,
+                        placaAtiva: p,
+                        placaOrig: p,
+                        status: 'Saida Dia',
+                        transporte: '',
+                        rotaObj: null,
+                        qtdNotas: qtd,
+                        label: `${p} — (Somente Notas, fora do painel) • ${qtd} NFs`
+                    });
+                });
+
+                _transbordoCache.opcoesOrigem = opcoes;
+
+                if (opcoes.length === 0) {
+                    selectOrigem.innerHTML = '<option value="">Nenhum veículo com notas ativas nesta data</option>';
+                } else {
+                    selectOrigem.innerHTML = '<option value="">Selecione a rota / veículo...</option>' +
+                        opcoes.map((op, idx) =>
+                            `<option value="${op.placaAtiva}" data-orig="${op.placaOrig}" data-op-idx="${idx}">${op.label}</option>`
+                        ).join('');
+                }
+
+                // Restaura seleção (ex.: ao abrir rascunho guardado)
+                if (preservarSelecao) {
+                    const idxMatch = opcoes.findIndex(op =>
+                        (preservarSelecao.rotaIdx !== undefined && preservarSelecao.rotaIdx !== -1 && op.rotaIdx === preservarSelecao.rotaIdx) ||
+                        (op.placaAtiva === _tbPlaca(preservarSelecao.origem) && (!preservarSelecao.transporte || op.transporte === preservarSelecao.transporte))
+                    );
+                    if (idxMatch !== -1) {
+                        selectOrigem.selectedIndex = idxMatch + 1;
+                    }
+                }
+            } catch (e) {
+                console.error("Erro ao carregar placas do transbordo:", e);
+                selectOrigem.innerHTML = '<option value="">Erro ao carregar veículos do Firebase</option>';
+            }
+
+            await renderizarNotasTransbordo();
         }
 
-        // 2. RENDERIZAÇÃO DE NOTAS EM GRID DE 3 COLUNAS (COM FILTRO DE NOTAS GUARDADAS)
+        // 2. RENDERIZAÇÃO DE NOTAS DIRETO DO FIREBASE (COM STATUS E FILTRO DE GUARDADAS)
         async function renderizarNotasTransbordo() {
-            const placaAtiva = document.getElementById('transbordo-origem').value;
+            const opcao = _tbObterOpcaoSelecionada();
             const container = document.getElementById('transbordo-lista-notas');
             const panelTotais = document.getElementById('transbordo-totais');
+            const acoesSel = document.getElementById('transbordo-acoes-selecao');
+            const alertaOp = document.getElementById('transbordo-alerta-operacional');
             const tipoSelect = document.getElementById('transbordo-tipo').value;
             const dataTransbordo = document.getElementById('transbordo-data').value;
 
             if (container) container.innerHTML = '';
+            if (alertaOp) alertaOp.style.display = 'none';
+            _transbordoCache.notasDaRotaAtual = [];
 
-            if (!placaAtiva) {
+            if (!opcao) {
                 if (container) container.style.display = 'none';
+                if (acoesSel) acoesSel.style.display = 'none';
                 if (panelTotais) panelTotais.style.display = 'none';
                 return;
             }
 
-            if (container) {
-                container.style.display = tipoSelect === 'selecionar' ? 'grid' : 'none';
-            }
+            if (container) container.style.display = tipoSelect === 'selecionar' ? 'grid' : 'none';
+            if (acoesSel) acoesSel.style.display = tipoSelect === 'selecionar' ? 'flex' : 'none';
 
-            let notasExtraidas = [];
-            const placaAtivaLimpa = placaAtiva.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+            // Filtra estritamente as notas ativas (exclui NÃO EMBARCADA) da rota selecionada
+            let notasDaRota = opcao.rotaObj
+                ? _tbFiltrarNotasDaRota(opcao.rotaObj, _transbordoCache.rotas, _transbordoCache.notas)
+                : _transbordoCache.notas.filter(n =>
+                    _tbNorm(n.status) !== 'NÃO EMBARCADA' &&
+                    _tbNorm(n.status) !== 'NAO EMBARCADA' &&
+                    _tbPlaca(n.placa) === opcao.placaAtiva
+                );
 
-            // 1. Tenta extrair da tabela na tela
-            document.querySelectorAll('#tabela-operacao-notas tbody tr').forEach(tr => {
-                const tds = tr.querySelectorAll('td');
-                if (tds.length < 15) return;
-
-                let nfTxt = tds[0] ? tds[0].textContent.trim() : "";
-                let pesoTxt = tds[4] ? tds[4].textContent.trim() : "0";
-                let qtdTxt = tds[5] ? tds[5].textContent.trim() : "0";
-                let placaTxt = tds[10] ? tds[10].textContent.trim().toUpperCase() : "";
-                let placaLinhaLimpa = placaTxt.split('TROCA;').pop().split('TROCA:').pop().replace(/[^A-Z0-9]/g, '');
-
-                if (placaLinhaLimpa === placaAtivaLimpa && nfTxt !== "") {
-                    let pesoValor = pesoTxt.includes(',') ? parseFloat(pesoTxt.replace(/\./g, '').replace(',', '.')) : parseFloat(pesoTxt);
-                    let qtdValor = parseInt(qtdTxt.replace(/\D/g, '')) || 0;
-                    notasExtraidas.push({ nf: nfTxt, peso: pesoValor || 0, qtd: qtdValor });
-                }
-            });
-
-            // 2. Se a tela estiver vazia, busca direto do Firebase
-            if (notasExtraidas.length === 0 && dataTransbordo) {
-                try {
-                    const docSnap = await getDoc(doc(db, "notas_fiscais_diario", dataTransbordo));
-                    if (docSnap.exists() && docSnap.data().notas) {
-                        docSnap.data().notas.forEach(nota => {
-                            let placaDbLimpa = (nota.placa || "").toUpperCase().replace(/[^A-Z0-9]/g, '');
-                            if (placaDbLimpa === placaAtivaLimpa) {
-                                let pStr = String(nota.peso || "0").trim();
-                                let pesoValor = pStr.includes(',') ? parseFloat(pStr.replace(/\./g, '').replace(',', '.')) : parseFloat(pStr);
-                                let qtdValor = parseInt(String(nota.qtde || "0").replace(/\D/g, '')) || 0;
-                                notasExtraidas.push({ nf: String(nota.nf), peso: pesoValor || 0, qtd: qtdValor });
-                            }
-                        });
-                    }
-                } catch (e) {
-                    console.error("Erro ao buscar notas do transbordo no Firebase:", e);
-                }
-            }
-
-            // FILTRO: OCULTA NOTAS QUE JÁ ESTÃO EM TROCAS GUARDADAS
+            // Oculta notas reservadas em trocas guardadas
             const nfsGuardadasNoMomento = window.transbordosGuardados
                 .filter(g => g.dataOperacao === dataTransbordo)
-                .flatMap(g => g.nfs);
+                .flatMap(g => g.nfs.map(String));
 
-            notasExtraidas = notasExtraidas.filter(n => !nfsGuardadasNoMomento.includes(n.nf));
+            const notasDisponiveis = notasDaRota
+                .filter(n => !nfsGuardadasNoMomento.includes(String(n.nf)))
+                .map(n => ({
+                    nf: String(n.nf),
+                    peso: _tbParseNum(n.peso),
+                    qtd: parseInt(String(n.qtd ?? n.qtde ?? '0').replace(/\D/g, ''), 10) || 0,
+                    status: _tbNorm(n.status || 'EM ROTA'),
+                    viagem: String(n.viagem || '').trim(),
+                    cliente: String(n.cliente || '').trim()
+                }))
+                .sort((a, b) => (parseInt(a.nf.replace(/\D/g, ''), 10) || 0) - (parseInt(b.nf.replace(/\D/g, ''), 10) || 0));
 
-            // Ordenação Crescente das NFs
-            notasExtraidas.sort((a, b) => parseInt(a.nf.replace(/\D/g, '')) - parseInt(b.nf.replace(/\D/g, '')));
+            _transbordoCache.notasDaRotaAtual = notasDisponiveis;
+
+            // Aviso operacional se houver notas já entregues/finalizadas na rota
+            const qtdEntregues = notasDisponiveis.filter(n => _tbStatusEntregue(n.status)).length;
+            const qtdPendentes = notasDisponiveis.filter(n => !_tbStatusFinalizado(n.status)).length;
+            if (alertaOp && qtdEntregues > 0) {
+                alertaOp.style.display = 'block';
+                alertaOp.innerHTML = `<i class="ph ph-warning"></i> Esta rota já possui <strong>${qtdEntregues} nota(s) ENTREGUE(s)</strong> e <strong>${qtdPendentes} pendente(s)</strong>. Se o veículo quebrou no meio da rota, use <strong>"Selecionar notas específicas" → "Só Pendentes"</strong> para não mover o que já foi entregue.`;
+            }
 
             if (container) {
-                if (notasExtraidas.length === 0) {
-                    container.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); font-size: 11px; padding: 10px;">Todas as notas deste veículo já foram guardadas ou transferidas.</div>`;
+                if (notasDisponiveis.length === 0) {
+                    container.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); font-size: 11px; padding: 10px;">Todas as notas desta rota já foram guardadas ou transferidas.</div>`;
                 } else {
-                    notasExtraidas.forEach(nota => {
-                        container.innerHTML += `
-                        <label style="display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 5px; cursor: pointer; user-select: none; transition: background-color 0.15s;">
-                            <input type="checkbox" value="${nota.nf}" class="check-nf-transbordo" 
-                                data-peso="${nota.peso}" data-qtd="${nota.qtd}" style="width: 15px; height: 15px; cursor: pointer; flex-shrink: 0; margin: 0;">
+                    container.innerHTML = notasDisponiveis.map(nota => {
+                        const isPend = !_tbStatusFinalizado(nota.status);
+                        const corStatus = _tbStatusEntregue(nota.status)
+                            ? '#059669'
+                            : (nota.status.includes('PERNOITE') ? '#d97706' : (isPend ? '#2563eb' : '#dc2626'));
+                        const labelStatus = nota.status || 'PENDENTE';
+
+                        return `
+                        <label title="${nota.cliente ? `Cliente: ${nota.cliente} | ` : ''}Status: ${labelStatus}" style="display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 5px; cursor: pointer; user-select: none;">
+                            <input type="checkbox" value="${nota.nf}" class="check-nf-transbordo"
+                                data-peso="${nota.peso}" data-qtd="${nota.qtd}" data-pendente="${isPend ? '1' : '0'}" data-status="${labelStatus}"
+                                style="width: 15px; height: 15px; cursor: pointer; flex-shrink: 0; margin: 0;">
                             <div style="display: flex; flex-direction: column; justify-content: center; flex-grow: 1; min-width: 0;">
                                 <div style="font-weight: 800; font-size: 11px; color: var(--accent); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                                     NF: ${nota.nf}
@@ -29406,9 +29690,12 @@
                                 <div style="font-size: 9.5px; font-weight: 600; color: var(--text-muted); margin-top: 2px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                                     ${nota.qtd} un &bull; ${nota.peso.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kg
                                 </div>
+                                <div style="font-size: 9px; font-weight: 800; color: ${corStatus}; margin-top: 2px; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                    ${labelStatus}
+                                </div>
                             </div>
                         </label>`;
-                    });
+                    }).join('');
                 }
             }
 
@@ -29432,7 +29719,7 @@
 
             checkboxes.forEach(cb => {
                 totalNotas++;
-                totalQtd += parseInt(cb.getAttribute('data-qtd')) || 0;
+                totalQtd += parseInt(cb.getAttribute('data-qtd'), 10) || 0;
                 totalPeso += parseFloat(cb.getAttribute('data-peso')) || 0;
             });
 
@@ -29443,24 +29730,37 @@
             if (elNotas) elNotas.innerText = totalNotas;
             if (elProd) elProd.innerText = totalQtd;
             if (elPeso) elPeso.innerText = totalPeso.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            // Sugestão inteligente de status: se virou parcial e estava em "Saida Dia", sugere "Apoio"
+            const totalRota = _transbordoCache.notasDaRotaAtual.length;
+            const stSelect = document.getElementById('transbordo-st-painel');
+            if (stSelect && tipo === 'selecionar' && totalNotas > 0 && totalNotas < totalRota && stSelect.value === 'Saida Dia') {
+                stSelect.value = 'Apoio';
+            }
         }
 
         document.getElementById('transbordo-tipo').addEventListener('change', (e) => {
+            const isSel = e.target.value === 'selecionar';
             const container = document.getElementById('transbordo-lista-notas');
-            if (container) container.style.display = e.target.value === 'selecionar' ? 'grid' : 'none';
+            const acoesSel = document.getElementById('transbordo-acoes-selecao');
+            if (container) container.style.display = isSel ? 'grid' : 'none';
+            if (acoesSel) acoesSel.style.display = isSel ? 'flex' : 'none';
             recalcularTotaisTransbordo();
         });
 
         // 3. SISTEMA DE GUARDAR E GERENCIAR RASCUNHOS DE TROCA
         document.getElementById('btn-guardar-transbordo').addEventListener('click', () => {
-            const origem = document.getElementById('transbordo-origem').value;
-            const destino = document.getElementById('transbordo-destino').value.trim().toUpperCase();
+            const opcao = _tbObterOpcaoSelecionada();
+            const destino = _tbPlaca(document.getElementById('transbordo-destino').value);
             const dataOperacao = document.getElementById('transbordo-data').value;
             const statusPainel = document.getElementById('transbordo-st-painel').value;
             const tipo = document.getElementById('transbordo-tipo').value;
 
-            if (!origem || !destino) {
-                return alert("Erro: Selecione a Placa Origem e preencha a Placa Destino antes de guardar.");
+            if (!opcao || !destino) {
+                return alert("Erro: Selecione a rota de origem e preencha a placa de destino antes de guardar.");
+            }
+            if (opcao.placaAtiva === destino) {
+                return alert("Erro: A placa de destino não pode ser igual à placa de origem.");
             }
 
             let nfsSel = [];
@@ -29469,12 +29769,16 @@
                 if (nfsSel.length === 0) return alert("Erro: Selecione ao menos uma NF para guardar a troca.");
             } else {
                 document.querySelectorAll('.check-nf-transbordo').forEach(cb => nfsSel.push(cb.value));
+                if (nfsSel.length === 0) return alert("Erro: Não há notas disponíveis para guardar.");
             }
 
             const novaGuardada = {
                 id: Date.now(),
                 dataOperacao,
-                origem,
+                origem: opcao.placaAtiva,
+                placaOrig: opcao.placaOrig,
+                rotaIdx: opcao.rotaIdx,
+                transporte: opcao.transporte,
                 destino,
                 statusPainel,
                 tipo,
@@ -29490,7 +29794,6 @@
             localStorage.setItem('transbordos_guardados_v1', JSON.stringify(window.transbordosGuardados));
 
             document.getElementById('transbordo-destino').value = '';
-            
             atualizarBotaoGuardadas();
             renderizarNotasTransbordo();
 
@@ -29536,7 +29839,7 @@
             modalListaGuardadas.classList.add('active');
         }
 
-        window.abrirGuardada = (id) => {
+        window.abrirGuardada = async (id) => {
             const guardada = window.transbordosGuardados.find(g => g.id === id);
             if (!guardada) return;
 
@@ -29546,19 +29849,19 @@
             document.getElementById('transbordo-tipo').value = guardada.tipo;
 
             window.esquecerGuardada(id, false);
-
-            atualizarPlacasTransbordo();
-            setTimeout(() => {
-                document.getElementById('transbordo-origem').value = guardada.origem;
-                renderizarNotasTransbordo().then(() => {
-                    document.querySelectorAll('.check-nf-transbordo').forEach(cb => {
-                        if (guardada.nfs.includes(cb.value)) cb.checked = true;
-                    });
-                    recalcularTotaisTransbordo();
-                });
-            }, 200);
-
             modalListaGuardadas.classList.remove('active');
+
+            await atualizarPlacasTransbordo({
+                origem: guardada.origem,
+                rotaIdx: guardada.rotaIdx,
+                transporte: guardada.transporte
+            });
+
+            const nfsSet = new Set((guardada.nfs || []).map(String));
+            document.querySelectorAll('.check-nf-transbordo').forEach(cb => {
+                if (nfsSet.has(String(cb.value))) cb.checked = true;
+            });
+            recalcularTotaisTransbordo();
         };
 
         window.esquecerGuardada = (id, notificar = true) => {
@@ -29575,213 +29878,312 @@
             if (notificar) alert("Troca em rascunho removida. As NFs voltaram a ficar disponíveis na seleção.");
         };
 
-        // 4. PREPARAÇÃO PARA EXECUÇÃO DO TRANSBORDO (VERSÃO UNIFICADA E CORRIGIDA)
-        document.getElementById('btn-executar-transbordo').addEventListener('click', () => {
-            const origem = document.getElementById('transbordo-origem').value;
-            const destino = document.getElementById('transbordo-destino').value.trim();
+        // 4. PREPARAÇÃO, PRÉVIA DE IMPACTO E EXECUÇÃO DO TRANSBORDO
+        function _tbAtualizarResumoConfirmacao() {
+            const box = document.getElementById('transbordo-confirm-resumo');
+            if (!box) return;
 
-            if (!origem || !destino) {
-                return alert("Erro: Selecione a origem e digite a placa de destino.");
+            const opcao = _tbObterOpcaoSelecionada();
+            const destino = _tbPlaca(document.getElementById('transbordo-destino').value);
+            const tipo = document.getElementById('transbordo-tipo').value;
+            const novoStatusPainel = document.getElementById('transbordo-st-painel')?.value || 'Saida Dia';
+            const alterarPainel = Boolean(document.getElementById('transbordo-alterar-painel')?.checked);
+            if (!opcao) return;
+
+            const checkboxes = tipo === 'todas'
+                ? Array.from(document.querySelectorAll('.check-nf-transbordo'))
+                : Array.from(document.querySelectorAll('.check-nf-transbordo:checked'));
+
+            const qtdMover = checkboxes.length;
+            const totalRota = opcao.qtdNotas || _transbordoCache.notasDaRotaAtual.length;
+            const qtdRestante = Math.max(0, totalRota - qtdMover);
+            const qtdEntreguesMov = checkboxes.filter(cb => _tbStatusEntregue(cb.getAttribute('data-status'))).length;
+
+            // Verifica se já existe linha do destino no mesmo status (evita duplicação no parcial)
+            const destinoJaExisteMesmoStatus = _transbordoCache.rotas.some((r, i) => {
+                if (!r || i === opcao.rotaIdx) return false;
+                const pAtivaR = _tbPlaca(r.troca) || _tbPlaca(r.placa);
+                return pAtivaR === destino && _tbNorm(r.status) === _tbNorm(novoStatusPainel);
+            });
+
+            let acaoPainelHtml = '';
+            if (!alterarPainel) {
+                acaoPainelHtml = `<span style="color: #0284c7; font-weight: 800;">SOMENTE NOTAS:</span> transfere <strong>${qtdMover} NF(s)</strong> para <strong>${destino}</strong> sem criar nem alterar linhas no painel.`;
+            } else if (opcao.rotaIdx === -1) {
+                acaoPainelHtml = `<span style="color: #d97706; font-weight: 800;">SEM ROTA NA ORIGEM:</span> move <strong>${qtdMover} NF(s)</strong> para <strong>${destino}</strong> (origem não tinha linha no painel).`;
+            } else if (qtdRestante === 0) {
+                acaoPainelHtml = `<span style="color: #059669; font-weight: 800;">TROCA TOTAL (${qtdMover}/${totalRota} NFs):</span> substitui a placa na <strong>mesma linha</strong> do painel (${opcao.placaAtiva} → <strong>${destino}</strong> como <em>${novoStatusPainel}</em>). <strong>Não cria linha extra.</strong>`;
+            } else if (destinoJaExisteMesmoStatus) {
+                acaoPainelHtml = `<span style="color: #2563eb; font-weight: 800;">TRANSBORDO PARCIAL (${qtdMover}/${totalRota} NFs):</span> mantém <strong>${qtdRestante} NF(s)</strong> em ${opcao.placaAtiva} e <strong>soma na linha já existente</strong> de <strong>${destino}</strong> (${novoStatusPainel}).`;
+            } else {
+                acaoPainelHtml = `<span style="color: #d97706; font-weight: 800;">TRANSBORDO PARCIAL (${qtdMover}/${totalRota} NFs):</span> mantém <strong>${qtdRestante} NF(s)</strong> em ${opcao.placaAtiva} e cria <strong>1 nova linha</strong> para <strong>${destino}</strong> (${novoStatusPainel}).`;
+            }
+
+            const alertaEntregueHtml = qtdEntreguesMov > 0
+                ? `<div style="margin-top: 6px; color: #dc2626; font-weight: 800;"><i class="ph ph-warning"></i> Atenção: ${qtdEntreguesMov} nota(s) selecionada(s) já está(ão) como ENTREGUE.</div>`
+                : '';
+
+            box.innerHTML = `
+                <div style="font-weight: 800; margin-bottom: 4px; color: var(--text-main);">
+                    ${opcao.placaAtiva} <i class="ph ph-arrow-right"></i> ${destino}
+                </div>
+                <div>${acaoPainelHtml}</div>
+                ${alertaEntregueHtml}
+            `;
+        }
+
+        document.getElementById('transbordo-alterar-painel')?.addEventListener('change', _tbAtualizarResumoConfirmacao);
+
+        document.getElementById('btn-executar-transbordo').addEventListener('click', () => {
+            const opcao = _tbObterOpcaoSelecionada();
+            const destino = _tbPlaca(document.getElementById('transbordo-destino').value);
+            const tipo = document.getElementById('transbordo-tipo').value;
+
+            if (!opcao || !destino) {
+                return alert("Erro: Selecione a rota de origem e digite a placa de destino.");
+            }
+            if (destino.length < 7) {
+                return alert("Erro: Placa de destino inválida. Informe os 7 caracteres (Ex: LRU3H16).");
+            }
+            if (opcao.placaAtiva === destino) {
+                return alert("Erro: A placa de destino é igual à placa de origem.");
+            }
+
+            const selecionadas = tipo === 'todas'
+                ? document.querySelectorAll('.check-nf-transbordo')
+                : document.querySelectorAll('.check-nf-transbordo:checked');
+
+            if (selecionadas.length === 0) {
+                return alert("Erro: Nenhuma NF disponível/selecionada para transbordo.");
+            }
+
+            // Tenta auto-preencher motorista e telefone se a placa destino já existir hoje no painel ou nas notas
+            let motAuto = '';
+            let telAuto = '';
+            const rotaDest = _transbordoCache.rotas.find(r => r && (_tbPlaca(r.troca) === destino || (!_tbPlaca(r.troca) && _tbPlaca(r.placa) === destino)));
+            if (rotaDest) {
+                motAuto = String(rotaDest.motorista || '').trim().toUpperCase();
+                telAuto = String(rotaDest.contato || '').trim();
+            }
+            if (!motAuto || !telAuto) {
+                const notaDest = _transbordoCache.notas.find(n => _tbPlaca(n.placa) === destino && (n.motorista || n.telefone));
+                if (notaDest) {
+                    if (!motAuto) motAuto = String(notaDest.motorista || '').trim().toUpperCase();
+                    if (!telAuto) telAuto = String(notaDest.telefone || '').trim();
+                }
             }
 
             const motInput = document.getElementById('transbordo-novo-mot');
             const telInput = document.getElementById('transbordo-novo-tel');
-            if (motInput) motInput.value = '';
-            if (telInput) telInput.value = '';
+            if (motInput) motInput.value = motAuto;
+            if (telInput) telInput.value = telAuto;
 
+            _tbAtualizarResumoConfirmacao();
             modalConfirmTransbordo.classList.add('active');
         });
 
         document.getElementById('btn-finalizar-transbordo').addEventListener('click', async () => {
-            const selectElem = document.getElementById('transbordo-origem');
-            const optionSel = selectElem.options[selectElem.selectedIndex];
-
-            const placaAtiva = optionSel.value;
-            const placaOriginal = optionSel.getAttribute('data-orig') || placaAtiva;
-            const destino = document.getElementById('transbordo-destino').value.trim().toUpperCase();
+            const opcao = _tbObterOpcaoSelecionada();
+            const destino = _tbPlaca(document.getElementById('transbordo-destino').value);
             const tipo = document.getElementById('transbordo-tipo').value;
             const dataOperacao = document.getElementById('transbordo-data').value;
+            const novoStatusPainel = document.getElementById('transbordo-st-painel')?.value || 'Saida Dia';
 
-            const stPainelSelect = document.getElementById('transbordo-st-painel');
-            const novoStatusPainel = stPainelSelect ? stPainelSelect.value : "Saida Dia";
+            const novoMot = (document.getElementById('transbordo-novo-mot')?.value || '').trim().toUpperCase();
+            const novoTel = (document.getElementById('transbordo-novo-tel')?.value || '').trim();
+            const alterarNoPainel = document.getElementById('transbordo-alterar-painel')
+                ? document.getElementById('transbordo-alterar-painel').checked
+                : true;
 
-            const novoMot = document.getElementById('transbordo-novo-mot') ? document.getElementById('transbordo-novo-mot').value.trim().toUpperCase() : '';
-            const novoTel = document.getElementById('transbordo-novo-tel') ? document.getElementById('transbordo-novo-tel').value.trim() : '';
-
-            // 🟢 LÊ SE O USUÁRIO QUER OU NÃO ALTERAR O PAINEL DE MONITORAMENTO
-            const checkboxPainel = document.getElementById('transbordo-alterar-painel');
-            const alterarNoPainel = checkboxPainel ? checkboxPainel.checked : true;
-
-            if (!destino) {
-                return alert("Erro: Digite a placa de destino.");
+            if (!opcao || !destino || !dataOperacao) {
+                return alert("Erro: Dados incompletos para executar o transbordo.");
+            }
+            if (opcao.placaAtiva === destino) {
+                return alert("Erro: Placa de destino igual à placa de origem.");
             }
 
-            let nfsSel = [];
-            if (tipo === 'selecionar') {
-                document.querySelectorAll('.check-nf-transbordo:checked').forEach(cb => nfsSel.push(cb.value));
-                if (nfsSel.length === 0) return alert("Erro: Nenhuma NF selecionada para transbordo.");
+            // Conjunto EXATO das NFs que serão transferidas (coerente com a prévia/totais)
+            const nfsParaMoverSet = new Set();
+            const cbs = tipo === 'todas'
+                ? document.querySelectorAll('.check-nf-transbordo')
+                : document.querySelectorAll('.check-nf-transbordo:checked');
+            cbs.forEach(cb => nfsParaMoverSet.add(String(cb.value)));
+
+            if (nfsParaMoverSet.size === 0) {
+                return alert("Erro: Nenhuma NF selecionada para transbordo.");
             }
 
             showLoader();
 
             try {
-                let notasGlobaisTransbordo = [];
-                let notasTransbordadas = []; // ARRAY CRIADO PARA O HISTÓRICO
+                // 1. LÊ ESTADO MAIS RECENTE DO FIREBASE (NOTAS + PAINEL) PARA EVITAR DADOS VELHOS
+                const notasDocRef = doc(db, "notas_fiscais_diario", dataOperacao);
+                const painelDocRef = doc(db, "painel_diario", dataOperacao);
+                const [snapNotas, snapPainel] = await Promise.all([getDoc(notasDocRef), getDoc(painelDocRef)]);
 
-                // 1. ATUALIZA AS NOTAS DIRETAMENTE NO FIREBASE (notas_fiscais_diario)
-                if (dataOperacao) {
-                    const notasDocRef = doc(db, "notas_fiscais_diario", dataOperacao);
-                    const docSnap = await getDoc(notasDocRef);
+                let notasGlobais = snapNotas.exists() ? (snapNotas.data().notas || []) : [];
+                let rotas = snapPainel.exists() ? (snapPainel.data().rotas || []) : [];
 
-                    if (docSnap.exists()) {
-                        notasGlobaisTransbordo = docSnap.data().notas || [];
-                        let alterouBancoNotas = false;
-
-                        notasGlobaisTransbordo = notasGlobaisTransbordo.map(nota => {
-                            let placaNotaLimpa = (nota.placa || "").toUpperCase().replace(/[^A-Z0-9]/g, '');
-                            let placaAtivaLimpa = placaAtiva.toUpperCase().replace(/[^A-Z0-9]/g, '');
-
-                            if (placaNotaLimpa === placaAtivaLimpa && (tipo === 'todas' || nfsSel.includes(String(nota.nf)))) {
-                                // Captura a nota original antes de alterar para o histórico
-                                notasTransbordadas.push({ ...nota }); 
-
-                                nota.placa = destino;
-                                nota.tipo_viagem = novoStatusPainel;
-                                if (novoMot) nota.motorista = novoMot;
-                                if (novoTel) nota.telefone = novoTel;
-                                alterouBancoNotas = true;
-                            }
-                            return nota;
-                        });
-
-                        if (alterouBancoNotas) {
-                            await setDoc(notasDocRef, { notas: notasGlobaisTransbordo });
-                        }
-                    }
+                // Localiza a rota exata de origem no array atualizado do painel
+                let rotaOrigIndex = -1;
+                if (opcao.rotaIdx >= 0 && rotas[opcao.rotaIdx]) {
+                    const rCand = rotas[opcao.rotaIdx];
+                    const pAtivaCand = _tbPlaca(rCand.troca) || _tbPlaca(rCand.placa);
+                    if (pAtivaCand === opcao.placaAtiva) rotaOrigIndex = opcao.rotaIdx;
+                }
+                if (rotaOrigIndex === -1) {
+                    rotaOrigIndex = rotas.findIndex(r => {
+                        if (!r) return false;
+                        const pAtivaR = _tbPlaca(r.troca) || _tbPlaca(r.placa);
+                        if (pAtivaR !== opcao.placaAtiva) return false;
+                        if (opcao.transporte && String(r.transporte || '').trim() !== opcao.transporte) return false;
+                        return true;
+                    });
+                }
+                if (rotaOrigIndex === -1) {
+                    rotaOrigIndex = rotas.findIndex(r => r && (_tbPlaca(r.troca) || _tbPlaca(r.placa)) === opcao.placaAtiva);
                 }
 
-                // 2. ATUALIZA O PAINEL NO FIREBASE (SE O CHECKBOX ESTIVER MARCADO)
-                if (dataOperacao && alterarNoPainel) {
-                    const snapPainel = await getDoc(doc(db, "painel_diario", dataOperacao));
-                    if (snapPainel.exists()) {
-                        let rotas = snapPainel.data().rotas || [];
-                        let alterouPainelDb = false;
+                const rotaOrigem = rotaOrigIndex !== -1 ? rotas[rotaOrigIndex] : null;
 
-                        const placaOrigemLimpa = placaOriginal.toUpperCase().replace(/[^A-Z0-9]/g, '');
-                        const placaAtivaLimpa = placaAtiva.toUpperCase().replace(/[^A-Z0-9]/g, '');
+                // Identifica TODAS as notas ativas (sem NÃO EMBARCADA) pertencentes a ESTA rota específica
+                const notasAtivasDaRotaSet = new Set(
+                    (rotaOrigem
+                        ? _tbFiltrarNotasDaRota(rotaOrigem, rotas, notasGlobais)
+                        : notasGlobais.filter(n =>
+                            _tbNorm(n.status) !== 'NÃO EMBARCADA' &&
+                            _tbNorm(n.status) !== 'NAO EMBARCADA' &&
+                            _tbPlaca(n.placa) === opcao.placaAtiva
+                        )
+                    )
+                );
 
-                        const sobrouNotasOrigem = notasGlobaisTransbordo.some(nota => {
-                            let pNotaLimpa = (nota.placa || "").toUpperCase().replace(/[^A-Z0-9]/g, '');
-                            return pNotaLimpa === placaAtivaLimpa;
-                        });
+                // 2. ATUALIZA SOMENTE AS NOTAS SELECIONADAS DESTA ROTA
+                let notasTransbordadas = [];
+                let notasRestantesDaRota = [];
+                let alterouBancoNotas = false;
 
-                        let rotaOriginalIndex = rotas.findIndex(r => {
-                            let placaBate = false;
-                            if (r.placa) {
-                                let pBaseDb = r.placa.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-                                if (pBaseDb === placaOrigemLimpa) placaBate = true;
-                            }
-                            if (r.troca && !placaBate) {
-                                let pTrocaDb = r.troca.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-                                if (pTrocaDb === placaOrigemLimpa || pTrocaDb === placaAtivaLimpa) placaBate = true;
-                            }
+                notasGlobais = notasGlobais.map(nota => {
+                    if (!notasAtivasDaRotaSet.has(nota)) return nota;
 
-                            let transporteBate = false;
-                            if (r.transporte) {
-                                let transportesRota = String(r.transporte).match(/\d+/g) || [];
-                                if (transportesRota.length > 0) {
-                                    let nfsAlteradas = notasGlobaisTransbordo.filter(n => {
-                                        let pNota = (n.placa || "").toUpperCase().replace(/[^A-Z0-9]/g, '');
-                                        return pNota === destino && (tipo === 'todas' || nfsSel.includes(String(n.nf)));
-                                    });
+                    if (nfsParaMoverSet.has(String(nota.nf))) {
+                        notasTransbordadas.push({ ...nota });
+                        nota.placa = destino;
+                        // Se não vai alterar o painel, limpa tipo_viagem para a nota não sumir na rota existente do destino
+                        nota.tipo_viagem = alterarNoPainel ? novoStatusPainel : '';
+                        if (novoMot) nota.motorista = novoMot;
+                        if (novoTel) nota.telefone = novoTel;
+                        alterouBancoNotas = true;
+                    } else {
+                        notasRestantesDaRota.push(nota);
+                    }
+                    return nota;
+                });
 
-                                    transporteBate = nfsAlteradas.some(notaAlterada => {
-                                        return transportesRota.includes(String(notaAlterada.viagem).trim());
-                                    });
-                                } else {
-                                    transporteBate = true;
-                                }
-                            } else {
-                                transporteBate = true;
-                            }
+                if (!alterouBancoNotas) {
+                    hideLoader();
+                    return alert("Nenhuma nota foi localizada para transferência. Atualize a lista e tente novamente.");
+                }
 
-                            return placaBate && transporteBate;
-                        });
+                await setDoc(notasDocRef, { notas: notasGlobais });
 
-                        if (rotaOriginalIndex !== -1) {
-                            let r = rotas[rotaOriginalIndex];
+                // 3. ATUALIZA O PAINEL NO FIREBASE (SOMENTE SE CHECKBOX MARCADO)
+                let resumoResultadoPainel = 'O Painel de Monitoramento não foi alterado.';
 
-                            if (sobrouNotasOrigem) {
-                                let novaRota = { ...r };
-                                novaRota.placa = r.troca ? r.troca : r.placa;
-                                novaRota.troca = destino;
-                                novaRota.status = novoStatusPainel;
-                                if (novoMot) novaRota.motorista = novoMot;
-                                if (novoTel) novaRota.contato = novoTel;
-                                rotas.push(novaRota);
-                            } else {
-                                r.troca = destino;
-                                r.status = novoStatusPainel;
-                                if (novoMot) r.motorista = novoMot;
-                                if (novoTel) r.contato = novoTel;
-                            }
-                            alterouPainelDb = true;
+                if (alterarNoPainel && rotaOrigem) {
+                    const sobrouNotasNaRota = notasRestantesDaRota.length > 0;
+                    const placaBaseOrig = _tbPlaca(rotaOrigem.placa);
+
+                    if (!sobrouNotasNaRota) {
+                        // ✅ TROCA TOTAL: atualiza a própria linha (zero linha vazia sobrando)
+                        if (destino === placaBaseOrig) {
+                            rotaOrigem.troca = ''; // Voltou para o veículo titular original
                         } else {
-                            let fallbackIndex = rotas.findIndex(r => {
-                                let pBaseDb = r.placa ? r.placa.trim().toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
-                                return pBaseDb === placaOrigemLimpa;
-                            });
-                            if (fallbackIndex !== -1) {
-                                let r = rotas[fallbackIndex];
+                            rotaOrigem.troca = destino;
+                        }
+                        rotaOrigem.status = novoStatusPainel;
+                        if (novoMot) rotaOrigem.motorista = novoMot;
+                        if (novoTel) rotaOrigem.contato = novoTel;
 
-                                if (sobrouNotasOrigem) {
-                                    let novaRota = { ...r };
-                                    novaRota.placa = r.troca ? r.troca : r.placa;
-                                    novaRota.troca = destino;
-                                    novaRota.status = novoStatusPainel;
-                                    if (novoMot) novaRota.motorista = novoMot;
-                                    if (novoTel) novaRota.contato = novoTel;
-                                    rotas.push(novaRota);
-                                } else {
-                                    r.troca = destino;
-                                    r.status = novoStatusPainel;
-                                    if (novoMot) r.motorista = novoMot;
-                                    if (novoTel) r.contato = novoTel;
-                                }
-                                alterouPainelDb = true;
-                            }
+                        resumoResultadoPainel = `Troca total aplicada na mesma linha do painel (${opcao.placaAtiva} → ${destino}).`;
+                    } else {
+                        // ✅ TRANSBORDO PARCIAL: separa transportes e evita duplicar linha já existente
+                        const transpsMovidos = [...new Set(
+                            notasTransbordadas.map(n => String(n.viagem || '').trim()).filter(Boolean)
+                        )];
+                        const transpsRestantes = [...new Set(
+                            notasRestantesDaRota.map(n => String(n.viagem || '').trim()).filter(Boolean)
+                        )];
+
+                        // Atualiza transportes na rota antiga apenas se todas as notas restantes têm viagem preenchida
+                        if (transpsRestantes.length > 0 && notasRestantesDaRota.every(n => String(n.viagem || '').trim() !== '')) {
+                            rotaOrigem.transporte = transpsRestantes.join(' ');
                         }
 
-                        if (alterouPainelDb) {
-                            await setDoc(doc(db, "painel_diario", dataOperacao), { rotas });
+                        // Verifica se já existe uma linha no painel para o mesmo destino + mesmo status (ex.: 2º parcial pro mesmo apoio)
+                        const idxDestinoExistente = rotas.findIndex((r, idx) => {
+                            if (!r || idx === rotaOrigIndex) return false;
+                            const pAtivaR = _tbPlaca(r.troca) || _tbPlaca(r.placa);
+                            return pAtivaR === destino && _tbNorm(r.status) === _tbNorm(novoStatusPainel);
+                        });
+
+                        if (idxDestinoExistente !== -1) {
+                            const rDest = rotas[idxDestinoExistente];
+                            const transpsAtuaisDest = String(rDest.transporte || '').match(/\d+/g) || [];
+                            const transpsUnidos = [...new Set([...transpsAtuaisDest, ...transpsMovidos])];
+                            if (transpsUnidos.length > 0) rDest.transporte = transpsUnidos.join(' ');
+                            if (novoMot) rDest.motorista = novoMot;
+                            if (novoTel) rDest.contato = novoTel;
+                            resumoResultadoPainel = `Transbordo parcial somado à linha já existente de ${destino} (${novoStatusPainel}).`;
+                        } else {
+                            const infoDestino = (window.placasCache && window.placasCache[destino]) || {};
+                            const novaRota = {
+                                ...rotaOrigem,
+                                placa: rotaOrigem.troca && rotaOrigem.troca.trim() !== '' ? rotaOrigem.troca : rotaOrigem.placa,
+                                troca: destino,
+                                status: novoStatusPainel,
+                                perfil: infoDestino.perfil || rotaOrigem.perfil || '',
+                                tipo: infoDestino.tipo || rotaOrigem.tipo || '',
+                                transporte: transpsMovidos.length > 0 ? transpsMovidos.join(' ') : (rotaOrigem.transporte || ''),
+                                motorista: novoMot || rotaOrigem.motorista || '',
+                                contato: novoTel || rotaOrigem.contato || '',
+                                // Zera campos que não podem ser duplicados do carro antigo
+                                km: '',
+                                vale_palete: '',
+                                qtde: '',
+                                prestacao_impressa: false,
+                                conferente: '',
+                                data_prestacao: ''
+                            };
+                            rotas.push(novaRota);
+                            resumoResultadoPainel = `Transbordo parcial concluído: ${notasRestantesDaRota.length} NF(s) mantida(s) em ${opcao.placaAtiva} e nova linha criada para ${destino}.`;
                         }
                     }
+
+                    await setDoc(painelDocRef, { rotas });
                 }
 
-                // 3. SALVAR NO HISTÓRICO DE TRANSBORDOS
-                if (notasTransbordadas.length > 0) {
+                // 4. SALVAR NO HISTÓRICO DE TRANSBORDOS
+                if (notasTransbordadas.length > 0 && typeof registrarLogTransbordo === 'function') {
                     await registrarLogTransbordo(notasTransbordadas);
                 }
 
-                // 4. REFRESH VISUAL NA TELA
+                // 5. REFRESH VISUAL NA TELA
                 if (document.getElementById('btn-carregar-painel')) document.getElementById('btn-carregar-painel').click();
                 if (document.getElementById('btn-carregar-notas')) document.getElementById('btn-carregar-notas').click();
 
-                if (alterarNoPainel) {
-                    alert(`⚡ TRANSBORDO EXECUTADO COM SUCESSO!\nA carga foi transferida para a nova placa e salva no painel.`);
-                } else {
-                    alert(`📦 NOTAS TRANSFERIDAS!\nAs notas fiscais foram movidas para a nova placa, mas o Painel de Monitoramento não foi alterado.`);
-                }
+                alert(`⚡ TRANSBORDO CONCLUÍDO (${notasTransbordadas.length} NF${notasTransbordadas.length > 1 ? 's' : ''})!\n${resumoResultadoPainel}`);
 
                 if (modalConfirmTransbordo) modalConfirmTransbordo.classList.remove('active');
                 if (modalTransbordo) modalTransbordo.classList.remove('active');
-
             } catch (e) {
                 console.error("Erro ao executar transbordo:", e);
                 alert("Erro ao salvar o transbordo no banco de dados: " + e.message);
+            } finally {
+                hideLoader();
             }
-            hideLoader();
         });
+
 
         // ================= RADAR DE PARCIAIS (CORRIGIDO PARA MONITORAMENTO) =================
         function aplicarCoresParciais() {
