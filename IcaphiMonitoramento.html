@@ -13777,6 +13777,47 @@
         }
     }
 
+    /* ===== PAGAMENTO DE FRETE — ÍCONES DE FILTRO EXCEL NO CABEÇALHO ===== */
+    #pf-tabela-consolidado thead th .filter-icon {
+        margin-left: 4px;
+        font-size: 11px;
+        cursor: pointer;
+        opacity: 0.45;
+        vertical-align: middle;
+        transition: opacity 0.15s ease, color 0.15s ease;
+    }
+
+    #pf-tabela-consolidado thead th .filter-icon:hover {
+        opacity: 1;
+        color: var(--accent);
+    }
+
+    #pf-tabela-consolidado thead th .filter-icon.filter-active {
+        opacity: 1;
+        color: var(--accent) !important;
+    }
+
+    /* ===== ENVIAR PIF PAF — ÍCONES DE FILTRO EXCEL NO CABEÇALHO ===== */
+    #tabela-enviar-pifpaf thead th .filter-icon {
+        margin-left: 4px;
+        font-size: 11px;
+        cursor: pointer;
+        opacity: 0.45;
+        vertical-align: middle;
+        transition: opacity 0.15s ease, color 0.15s ease;
+    }
+
+    #tabela-enviar-pifpaf thead th .filter-icon:hover {
+        opacity: 1;
+        color: var(--accent);
+    }
+
+    #tabela-enviar-pifpaf thead th .filter-icon.filter-active {
+        opacity: 1;
+        color: var(--accent) !important;
+    }
+
+
     </style>
 </head>
 
@@ -13899,7 +13940,7 @@
                 <div class="header-left">
                     <div class="header-icon-box"><i class="ph-bold ph-chart-bar"></i></div>
                     <div class="header-title-wrap">
-                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.16.1</h2>
+                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.16.2</h2>
                         <span class="header-subtitle">Acompanhamento de rotas e entregas em tempo real</span>
                     </div>
                 </div>
@@ -16052,7 +16093,12 @@
                             <span class="epf-tab-badge" id="epf-badge-complementos">0</span>
                         </button>
                     </div>
-                    <div class="epf-resumo-valor" id="epf-resumo-aba">Total da aba: 0 itens</div>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <button type="button" class="btn btn-secondary btn-sm btn-limpar-filtros" data-tabela="tabela-enviar-pifpaf" title="Limpar filtros das colunas" style="padding: 4px 10px; font-size: 11.5px; font-weight: 700;">
+                            <i class="ph ph-funnel-x"></i> Limpar Filtros
+                        </button>
+                        <div class="epf-resumo-valor" id="epf-resumo-aba">Total da aba: 0 itens</div>
+                    </div>
                 </div>
 
                 <!-- TABELA DINÂMICA -->
@@ -19803,6 +19849,9 @@
                                 <button type="button" class="pf-chip" data-pf-chip="ICAPHI" onclick="window.pfSetFiltroLista('ICAPHI')">Icaphi</button>
                                 <button type="button" class="pf-chip warn" data-pf-chip="SEM_ESCALA" onclick="window.pfSetFiltroLista('SEM_ESCALA')">Alertas KM</button>
                             </div>
+                            <button type="button" class="pf-btn-ghost btn-limpar-filtros" data-tabela="pf-tabela-consolidado" title="Limpar filtros das colunas">
+                                <i class="ph ph-funnel-x"></i> Limpar Filtros
+                            </button>
                             <button type="button" class="pf-btn-ghost danger" onclick="window.pfLimparTodosAJ()" title="Zerar AJ Próprio de todas as placas em rascunho">
                                 <i class="ph ph-trash"></i> Limpar AJ
                             </button>
@@ -20003,6 +20052,28 @@
                         <input type="number" id="pf-val-desc-mot-padrao" class="form-control" step="0.01" min="0" style="width: 100%;">
                     </div>
                 </div>
+
+                <div class="pf-form-grid-2">
+                    <div>
+                        <label class="comp-form-lbl">DESCONTAR SASCAR NA QUINZENA</label>
+                        <select id="pf-val-quinz-sascar" class="form-control" style="width: 100%;">
+                            <option value="1">1ª Quinzena (01–15)</option>
+                            <option value="2">2ª Quinzena (16–31)</option>
+                            <option value="AMBAS">Ambas as Quinzenas</option>
+                            <option value="NENHUMA">Não descontar automático</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="comp-form-lbl">DESCONTAR SEGURO NA QUINZENA</label>
+                        <select id="pf-val-quinz-seguro" class="form-control" style="width: 100%;">
+                            <option value="2">2ª Quinzena (16–31)</option>
+                            <option value="1">1ª Quinzena (01–15)</option>
+                            <option value="AMBAS">Ambas as Quinzenas</option>
+                            <option value="NENHUMA">Não descontar automático</option>
+                        </select>
+                    </div>
+                </div>
+
             </div>
             <div class="pf-modal-foot">
                 <button type="button" class="btn btn-secondary" onclick="window.pfFecharModal('modal-pf-valores')">Cancelar</button>
@@ -26325,7 +26396,9 @@
             'tabela-smartphones': {},
             'tabela-detalhes': {},
             'tabela-pallets': {},
-            'tabela-placas': {}
+            'tabela-placas': {},
+            'pf-tabela-consolidado': {},
+            'tabela-enviar-pifpaf': {}
         };
 
         const filterPopup = document.getElementById('excel-filter-popup');
@@ -26343,6 +26416,13 @@
                 const sel = td.querySelector('.select-status');
                 if (sel) return sel.value;
             }
+            if (tableId === 'pf-tabela-consolidado' && typeof window.pfAtualizarTotaisVisiveisConsolidado === 'function') {
+                window.pfAtualizarTotaisVisiveisConsolidado();
+            }
+            if (tableId === 'tabela-enviar-pifpaf' && typeof window.epfAtualizarResumoVisivel === 'function') {
+                window.epfAtualizarResumoVisivel();
+            }
+
             // 🟢 Suporte para filtrar a coluna "NO GALPÃO" (Checkbox) na tabela de Pallets
             const chkInterno = td.querySelector('input[type="checkbox"]');
             if (chkInterno) return chkInterno.checked ? "SIM (No Galpão)" : "NÃO (Pendente)";
@@ -26652,6 +26732,13 @@
                     }
                 }
             });
+
+            if (tableId === 'pf-tabela-consolidado' && typeof window.pfAtualizarTotaisVisiveisConsolidado === 'function') {
+                window.pfAtualizarTotaisVisiveisConsolidado();
+            }
+            if (tableId === 'tabela-enviar-pifpaf' && typeof window.epfAtualizarResumoVisivel === 'function') {
+                window.epfAtualizarResumoVisivel();
+            }
         }
 
         // Fecha popup ao clicar fora
@@ -26695,15 +26782,22 @@
 
                 // 4. Força a exibição de todas as linhas de dados
                 tabela.querySelectorAll('tbody tr').forEach(tr => {
-                    if (tr.children.length > 5) {
+                    if (tr.children.length > 1) {
                         tr.style.display = '';
                         tr.classList.remove('hide-by-block'); // Classe usada nos blocos rápidos
                     }
                 });
 
                 // Fecha popup se estiver aberto
-                if (filterPopup.style.display === 'flex' && activeTableId === idTabela) {
+                if (filterPopup && filterPopup.style.display === 'flex' && activeTableId === idTabela) {
                     filterPopup.style.display = 'none';
+                }
+
+                if (idTabela === 'pf-tabela-consolidado' && typeof window.pfAtualizarTotaisVisiveisConsolidado === 'function') {
+                    window.pfAtualizarTotaisVisiveisConsolidado();
+                }
+                if (idTabela === 'tabela-enviar-pifpaf' && typeof window.epfAtualizarResumoVisivel === 'function') {
+                    window.epfAtualizarResumoVisivel();
                 }
             }
         });
@@ -44277,7 +44371,45 @@
                 setTxt('epf-badge-complementos', dadosEnvioAtual.complementos_rota.length);
             }
 
+            function epfLimparFiltrosTabela() {
+                if (typeof activeFilters !== 'undefined' && activeFilters['tabela-enviar-pifpaf']) {
+                    activeFilters['tabela-enviar-pifpaf'] = {};
+                }
+                if (window.linhasCongeladas) {
+                    window.linhasCongeladas['tabela-enviar-pifpaf'] = null;
+                }
+                const popup = document.getElementById('excel-filter-popup');
+                if (popup && typeof activeTableId !== 'undefined' && activeTableId === 'tabela-enviar-pifpaf') {
+                    popup.style.setProperty('display', 'none', 'important');
+                }
+            }
+
+            window.epfAtualizarResumoVisivel = () => {
+                const tbody = document.querySelector('#tabela-enviar-pifpaf tbody');
+                const resumoEl = document.getElementById('epf-resumo-aba');
+                if (!tbody || !resumoEl) return;
+
+                const linhasDados = Array.from(tbody.querySelectorAll('tr[data-epf-row="1"]'));
+                const linhasVisiveis = linhasDados.filter(tr => tr.style.display !== 'none');
+                const totalLinhas = linhasDados.length;
+                const qtdVisiveis = linhasVisiveis.length;
+                const filtrado = qtdVisiveis !== totalLinhas;
+                const tagFiltro = filtrado ? ` (filtrado de ${totalLinhas})` : '';
+
+                if (abaAtiva === 'pernoites') {
+                    resumoEl.textContent = `${qtdVisiveis} pernoite(s)${tagFiltro}`;
+                    return;
+                }
+
+                const soma = linhasVisiveis.reduce((acc, tr) => acc + normalizarValorNum(tr.dataset.valorNum), 0);
+                const labelTipo = abaAtiva === 'complementos_rota' ? 'complemento(s)' : 'lançamento(s)';
+                resumoEl.textContent = `${qtdVisiveis} ${labelTipo}${tagFiltro} • Total: ${formatarMoeda(soma)}`;
+            };
+
             window.epfTrocarAba = (novaAba) => {
+                if (abaAtiva !== novaAba) {
+                    epfLimparFiltrosTabela();
+                }
                 abaAtiva = novaAba;
                 document.querySelectorAll('.epf-tab-btn').forEach(btn => {
                     btn.classList.toggle('active', btn.dataset.epfTab === novaAba);
@@ -44289,10 +44421,18 @@
             function renderizarTabelaEnviarPifPaf() {
                 const thead = document.querySelector('#tabela-enviar-pifpaf thead');
                 const tbody = document.querySelector('#tabela-enviar-pifpaf tbody');
-                const resumoEl = document.getElementById('epf-resumo-aba');
                 if (!thead || !tbody) return;
 
                 const lista = dadosEnvioAtual[abaAtiva] || [];
+
+                const filtrosAtuais = (typeof activeFilters !== 'undefined' && activeFilters['tabela-enviar-pifpaf'])
+                    ? activeFilters['tabela-enviar-pifpaf']
+                    : {};
+
+                const thF = (label, col) => {
+                    const ativoCls = filtrosAtuais[col] ? ' filter-active' : '';
+                    return `<th>${label} <i class="ph-fill ph-caret-down filter-icon${ativoCls}" data-col="${col}"></i></th>`;
+                };
 
                 const botoesAcao = (aba, idx) => `
                     <div style="display: inline-flex; align-items: center; justify-content: center; gap: 5px;">
@@ -44306,120 +44446,121 @@
                 if (abaAtiva === 'ajudante_fiorino' || abaAtiva === 'ajudante_cd') {
                     thead.innerHTML = `
                         <tr>
-                            <th>Data:</th>
-                            <th>Transporte:</th>
-                            <th>Placa:</th>
-                            <th>Região:</th>
-                            <th>Valor:</th>
-                            <th>Data Envio:</th>
+                            ${thF('Data:', 0)}
+                            ${thF('Transporte:', 1)}
+                            ${thF('Placa:', 2)}
+                            ${thF('Região:', 3)}
+                            ${thF('Valor:', 4)}
+                            ${thF('Data Envio:', 5)}
                             <th style="width: 92px; text-align: center;">Ações</th>
                         </tr>
                     `;
-
-                    const soma = lista.reduce((acc, item) => acc + normalizarValorNum(item.valor), 0);
-                    if (resumoEl) resumoEl.textContent = `${lista.length} lançamento(s) • Total: ${formatarMoeda(soma)}`;
 
                     if (lista.length === 0) {
                         tbody.innerHTML = `<tr><td colspan="7" align="center" style="padding: 28px; color: var(--text-muted);">Nenhum lançamento nesta aba para a data/período selecionado.</td></tr>`;
+                        window.epfAtualizarResumoVisivel();
                         return;
                     }
 
-                    tbody.innerHTML = lista.map((item, idx) => `
-                        <tr>
-                            <td>${escHtml(isoParaBR(item.data))}</td>
-                            <td contenteditable="true" onblur="window.epfEditarCampoInline('${abaAtiva}', ${idx}, 'transporte', this.textContent)" style="font-weight: 700; ${!item.transporte ? 'background: rgba(245,158,11,0.18);' : ''}" title="Clique para editar">${escHtml(item.transporte)}</td>
-                            <td style="font-weight: 800;">${escHtml(item.placa)}</td>
-                            <td contenteditable="true" onblur="window.epfEditarCampoInline('${abaAtiva}', ${idx}, 'regiao', this.textContent)">${escHtml(item.regiao)}</td>
-                            <td style="font-weight: 700; color: var(--success);">${formatarMoeda(item.valor)}</td>
-                            <td>${escHtml(isoParaBR(item.dataEnvio))}</td>
-                            <td align="center">${botoesAcao(abaAtiva, idx)}</td>
-                        </tr>
-                    `).join('');
-                    return;
-                }
-
-                if (abaAtiva === 'pernoites') {
+                    tbody.innerHTML = lista.map((item, idx) => {
+                        const vNum = normalizarValorNum(item.valor);
+                        return `
+                            <tr data-epf-row="1" data-valor-num="${vNum}">
+                                <td data-valor="${escHtml(garantirISO(item.data))}">${escHtml(isoParaBR(item.data))}</td>
+                                <td contenteditable="true" onblur="window.epfEditarCampoInline('${abaAtiva}', ${idx}, 'transporte', this.textContent)" style="font-weight: 700; ${!item.transporte ? 'background: rgba(245,158,11,0.18);' : ''}" title="Clique para editar">${escHtml(item.transporte)}</td>
+                                <td style="font-weight: 800;">${escHtml(item.placa)}</td>
+                                <td contenteditable="true" onblur="window.epfEditarCampoInline('${abaAtiva}', ${idx}, 'regiao', this.textContent)">${escHtml(item.regiao)}</td>
+                                <td data-valor="${vNum}" style="font-weight: 700; color: var(--success);">${formatarMoeda(vNum)}</td>
+                                <td data-valor="${escHtml(garantirISO(item.dataEnvio))}">${escHtml(isoParaBR(item.dataEnvio))}</td>
+                                <td align="center">${botoesAcao(abaAtiva, idx)}</td>
+                            </tr>
+                        `;
+                    }).join('');
+                } else if (abaAtiva === 'pernoites') {
                     thead.innerHTML = `
                         <tr>
-                            <th>PLACA:</th>
-                            <th>TROCA:</th>
-                            <th>PERFIL:</th>
-                            <th>DATA:</th>
-                            <th>ROTA:</th>
-                            <th>TRANSPORTE</th>
-                            <th>QTD/ NF-e</th>
-                            <th>MOTIVO</th>
-                            <th>AUTORIZADO</th>
-                            <th>DATA ENVIO:</th>
+                            ${thF('PLACA:', 0)}
+                            ${thF('TROCA:', 1)}
+                            ${thF('PERFIL:', 2)}
+                            ${thF('DATA:', 3)}
+                            ${thF('ROTA:', 4)}
+                            ${thF('TRANSPORTE', 5)}
+                            ${thF('QTD/ NF-e', 6)}
+                            ${thF('MOTIVO', 7)}
+                            ${thF('AUTORIZADO', 8)}
+                            ${thF('DATA ENVIO:', 9)}
                             <th style="width: 92px; text-align: center;">Ações</th>
                         </tr>
                     `;
-
-                    if (resumoEl) resumoEl.textContent = `${lista.length} pernoite(s) registrado(s)`;
 
                     if (lista.length === 0) {
                         tbody.innerHTML = `<tr><td colspan="11" align="center" style="padding: 28px; color: var(--text-muted);">Nenhum pernoite lançado para a data/período selecionado.</td></tr>`;
+                        window.epfAtualizarResumoVisivel();
                         return;
                     }
 
                     tbody.innerHTML = lista.map((item, idx) => `
-                        <tr>
+                        <tr data-epf-row="1" data-valor-num="0">
                             <td style="font-weight: 800;">${escHtml(item.placa)}</td>
                             <td style="font-weight: 700; color: var(--warning);">${escHtml(item.troca)}</td>
                             <td>${escHtml(item.perfil)}</td>
-                            <td>${escHtml(isoParaBR(item.data))}</td>
+                            <td data-valor="${escHtml(garantirISO(item.data))}">${escHtml(isoParaBR(item.data))}</td>
                             <td>${escHtml(item.rota)}</td>
                             <td style="font-weight: 700;">${escHtml(item.transporte)}</td>
-                            <td align="center" style="font-weight: 700;">${escHtml(item.qtdNfe)}</td>
+                            <td align="center" data-valor="${parseInt(String(item.qtdNfe || '0').replace(/\D/g, ''), 10) || 0}" style="font-weight: 700;">${escHtml(item.qtdNfe)}</td>
                             <td contenteditable="true" onblur="window.epfEditarCampoInline('pernoites', ${idx}, 'motivo', this.textContent)">${escHtml(item.motivo)}</td>
                             <td contenteditable="true" onblur="window.epfEditarCampoInline('pernoites', ${idx}, 'autorizado', this.textContent)">${escHtml(item.autorizado)}</td>
-                            <td>${escHtml(isoParaBR(item.dataEnvio))}</td>
+                            <td data-valor="${escHtml(garantirISO(item.dataEnvio))}">${escHtml(isoParaBR(item.dataEnvio))}</td>
                             <td align="center">${botoesAcao('pernoites', idx)}</td>
                         </tr>
                     `).join('');
-                    return;
-                }
-
-                if (abaAtiva === 'complementos_rota') {
+                } else if (abaAtiva === 'complementos_rota') {
                     thead.innerHTML = `
                         <tr>
-                            <th>Data:</th>
-                            <th>Placa:</th>
-                            <th>Destino:</th>
-                            <th>Transporte:</th>
-                            <th>Cód. Cliente:</th>
-                            <th>Cliente:</th>
-                            <th>NF:</th>
-                            <th>Valor a pagar:</th>
-                            <th>Motivo Despesas:</th>
-                            <th>Enviado em:</th>
+                            ${thF('Data:', 0)}
+                            ${thF('Placa:', 1)}
+                            ${thF('Destino:', 2)}
+                            ${thF('Transporte:', 3)}
+                            ${thF('Cód. Cliente:', 4)}
+                            ${thF('Cliente:', 5)}
+                            ${thF('NF:', 6)}
+                            ${thF('Valor a pagar:', 7)}
+                            ${thF('Motivo Despesas:', 8)}
+                            ${thF('Enviado em:', 9)}
                             <th style="width: 92px; text-align: center;">Ações</th>
                         </tr>
                     `;
 
-                    const soma = lista.reduce((acc, item) => acc + normalizarValorNum(item.valor), 0);
-                    if (resumoEl) resumoEl.textContent = `${lista.length} complemento(s) • Total: ${formatarMoeda(soma)}`;
-
                     if (lista.length === 0) {
                         tbody.innerHTML = `<tr><td colspan="11" align="center" style="padding: 28px; color: var(--text-muted);">Nenhum complemento de rota lançado para a data/período selecionado.</td></tr>`;
+                        window.epfAtualizarResumoVisivel();
                         return;
                     }
 
-                    tbody.innerHTML = lista.map((item, idx) => `
-                        <tr>
-                            <td>${escHtml(isoParaBR(item.data))}</td>
-                            <td style="font-weight: 800;">${escHtml(item.placa)}</td>
-                            <td>${escHtml(item.destino)}</td>
-                            <td style="font-weight: 700;">${escHtml(item.transporte)}</td>
-                            <td>${escHtml(item.codcli)}</td>
-                            <td>${escHtml(item.cliente)}</td>
-                            <td style="font-weight: 700;">${escHtml(item.nf)}</td>
-                            <td style="font-weight: 800; color: var(--success);">${formatarMoeda(item.valor)}</td>
-                            <td><span style="padding: 3px 8px; border-radius: 5px; font-size: 10.5px; font-weight: 800; background: rgba(59,130,246,0.15); color: var(--accent);">${escHtml(item.motivo)}</span></td>
-                            <td>${escHtml(isoParaBR(item.dataEnvio))}</td>
-                            <td align="center">${botoesAcao('complementos_rota', idx)}</td>
-                        </tr>
-                    `).join('');
+                    tbody.innerHTML = lista.map((item, idx) => {
+                        const vNum = normalizarValorNum(item.valor);
+                        return `
+                            <tr data-epf-row="1" data-valor-num="${vNum}">
+                                <td data-valor="${escHtml(garantirISO(item.data))}">${escHtml(isoParaBR(item.data))}</td>
+                                <td style="font-weight: 800;">${escHtml(item.placa)}</td>
+                                <td>${escHtml(item.destino)}</td>
+                                <td style="font-weight: 700;">${escHtml(item.transporte)}</td>
+                                <td>${escHtml(item.codcli)}</td>
+                                <td>${escHtml(item.cliente)}</td>
+                                <td style="font-weight: 700;">${escHtml(item.nf)}</td>
+                                <td data-valor="${vNum}" style="font-weight: 800; color: var(--success);">${formatarMoeda(vNum)}</td>
+                                <td><span style="padding: 3px 8px; border-radius: 5px; font-size: 10.5px; font-weight: 800; background: rgba(59,130,246,0.15); color: var(--accent);">${escHtml(item.motivo)}</span></td>
+                                <td data-valor="${escHtml(garantirISO(item.dataEnvio))}">${escHtml(isoParaBR(item.dataEnvio))}</td>
+                                <td align="center">${botoesAcao('complementos_rota', idx)}</td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+
+                if (typeof applyFilters === 'function' && Object.keys(filtrosAtuais).length > 0) {
+                    applyFilters('tabela-enviar-pifpaf', true);
+                } else {
+                    window.epfAtualizarResumoVisivel();
                 }
             }
 
@@ -58361,7 +58502,9 @@
                 },
                 ajudanteProprioUnit: 80.00,
                 limiteDispersaoKm: 50,
-                descontoMotoristaIcaphiPadrao: 100.00
+                descontoMotoristaIcaphiPadrao: 100.00,
+                quinzenaDescontoSascar: '1',
+                quinzenaDescontoSeguro: '2'
             };
 
             const INFORMATIVO_PADRAO = 'O prazo de correção do pagamento é de até 5 (cinco) dias após a emissão deste relatório.';
@@ -58412,6 +58555,91 @@
 
             const showLd = () => { if (typeof showLoader === 'function') showLoader(); };
             const hideLd = () => { if (typeof hideLoader === 'function') hideLoader(); };
+
+            // ---------------- AUTO-SAVE SILENCIOSO NO FIRESTORE ----------------
+            let _pfAutoSaveTimer = null;
+            let _pfPlacaPendenteSave = '';
+
+            function pfAtualizarEstadoBotaoSalvar(estado) {
+                const btn = document.getElementById('pf-btn-salvar');
+                if (!btn) return;
+                if (estado === 'salvando') {
+                    btn.innerHTML = `<i class="ph ph-spinner ph-spin"></i> Salvando...`;
+                } else if (estado === 'salvo') {
+                    btn.innerHTML = `<i class="ph-bold ph-check"></i> Salvo`;
+                    clearTimeout(btn._resetTimer);
+                    btn._resetTimer = setTimeout(() => {
+                        if (btn.textContent.includes('Salvo')) {
+                            btn.innerHTML = `<i class="ph-bold ph-floppy-disk"></i> Salvar`;
+                        }
+                    }, 1800);
+                } else if (estado === 'erro') {
+                    btn.innerHTML = `<i class="ph-bold ph-warning"></i> Erro ao salvar`;
+                } else {
+                    btn.innerHTML = `<i class="ph-bold ph-floppy-disk"></i> Salvar`;
+                }
+            }
+
+            async function pfPersistirPlacaSilencioso(placa) {
+                const p = limpaPlaca(placa);
+                const folha = pfState.folhas[p];
+                if (!p || !folha || !pfState.periodoId) return;
+
+                const calc = calcularFolha(folha);
+                const payload = { ...folha, totais: calc.totais, updatedAt: new Date().toISOString() };
+
+                try {
+                    await setDoc(doc(db, COL_PAGAMENTOS, pfState.periodoId, 'placas', p), payload);
+                    pfState.folhas[p] = payload;
+                    if (_pfPlacaPendenteSave === p) _pfPlacaPendenteSave = '';
+                    pfAtualizarEstadoBotaoSalvar('salvo');
+                } catch (err) {
+                    console.error(`[Pagamento Frete] Erro no auto-save de ${p}:`, err);
+                    pfAtualizarEstadoBotaoSalvar('erro');
+                }
+            }
+
+            function pfAgendarAutoSave(placa = pfState.placaAtiva, imediato = false) {
+                const p = limpaPlaca(placa);
+                const folha = pfState.folhas[p];
+                if (!p || !folha || folha.status === 'FECHADO' || folha.status === 'ENVIADO') return;
+
+                if (_pfAutoSaveTimer) {
+                    clearTimeout(_pfAutoSaveTimer);
+                    _pfAutoSaveTimer = null;
+                }
+
+                _pfPlacaPendenteSave = p;
+                pfAtualizarEstadoBotaoSalvar('salvando');
+
+                if (imediato) {
+                    pfPersistirPlacaSilencioso(p);
+                    return;
+                }
+
+                _pfAutoSaveTimer = setTimeout(() => {
+                    _pfAutoSaveTimer = null;
+                    pfPersistirPlacaSilencioso(p);
+                }, 450);
+            }
+
+            async function pfFlushAutoSaveSePendente() {
+                if (_pfAutoSaveTimer) {
+                    clearTimeout(_pfAutoSaveTimer);
+                    _pfAutoSaveTimer = null;
+                }
+                if (_pfPlacaPendenteSave) {
+                    await pfPersistirPlacaSilencioso(_pfPlacaPendenteSave);
+                }
+            }
+
+            window.addEventListener('beforeunload', (e) => {
+                if (_pfPlacaPendenteSave) {
+                    pfFlushAutoSaveSePendente();
+                    e.preventDefault();
+                    e.returnValue = '';
+                }
+            });
 
             // ---------------- CONTROLE DE SENHA (60010774) E ENCAIXE ----------------
             function pfGarantirEncaixeView() {
@@ -58655,7 +58883,51 @@
             }
 
 
-            // ---------------- CONFIGURAÇÕES & BANCO ----------------
+            function deveDescontarNaQuinzena(regra, quinzenaAtual) {
+                const r = norm(regra);
+                if (r === 'AMBAS') return true;
+                if (r === 'NENHUMA') return false;
+                return r === String(quinzenaAtual);
+            }
+
+            function aplicarRegrasSascarSeguroNaFolha(folha) {
+                if (!folha || !Array.isArray(folha.dias) || folha.dias.length === 0) return;
+                if (folha.status === 'FECHADO' || folha.status === 'ENVIADO') return;
+
+                const prop = pfState.proprietarios[folha.placa] || {};
+                const tarifas = folha.tarifasSnapshot || pfState.tarifas;
+                const quin = String(folha.quinzena || pfState.quinzena);
+
+                const aplicarSascar = deveDescontarNaQuinzena(tarifas.quinzenaDescontoSascar ?? '1', quin);
+                const aplicarSeguro = deveDescontarNaQuinzena(tarifas.quinzenaDescontoSeguro ?? '2', quin);
+
+                const sascarFixo = round2(parseNum(prop.sascarFixo));
+                const seguroFixo = round2(parseNum(prop.seguroFixo));
+                const ult = folha.dias[folha.dias.length - 1];
+
+                if (aplicarSascar) {
+                    const jaTemSascar = folha.dias.some(d => parseNum(d.sascar) > 0);
+                    if (!jaTemSascar && sascarFixo > 0 && !ult.sascarManual) {
+                        ult.sascar = sascarFixo;
+                    }
+                } else {
+                    folha.dias.forEach(d => {
+                        if (!d.sascarManual) d.sascar = 0;
+                    });
+                }
+
+                if (aplicarSeguro) {
+                    const jaTemSeguro = folha.dias.some(d => parseNum(d.seguro) > 0);
+                    if (!jaTemSeguro && seguroFixo > 0 && !ult.seguroManual) {
+                        ult.seguro = seguroFixo;
+                    }
+                } else {
+                    folha.dias.forEach(d => {
+                        if (!d.seguroManual) d.seguro = 0;
+                    });
+                }
+            }
+
             async function carregarConfigsPF(forcar = false) {
                 if (!forcar && pfState.configsCarregadas) return;
                 try {
@@ -58670,7 +58942,9 @@
                             perfis: { ...TARIFAS_DEFAULT.perfis, ...(d.perfis || {}) },
                             ajudanteProprioUnit: parseNum(d.ajudanteProprioUnit ?? TARIFAS_DEFAULT.ajudanteProprioUnit),
                             limiteDispersaoKm: parseNum(d.limiteDispersaoKm ?? TARIFAS_DEFAULT.limiteDispersaoKm),
-                            descontoMotoristaIcaphiPadrao: parseNum(d.descontoMotoristaIcaphiPadrao ?? TARIFAS_DEFAULT.descontoMotoristaIcaphiPadrao)
+                            descontoMotoristaIcaphiPadrao: parseNum(d.descontoMotoristaIcaphiPadrao ?? TARIFAS_DEFAULT.descontoMotoristaIcaphiPadrao),
+                            quinzenaDescontoSascar: d.quinzenaDescontoSascar ?? TARIFAS_DEFAULT.quinzenaDescontoSascar,
+                            quinzenaDescontoSeguro: d.quinzenaDescontoSeguro ?? TARIFAS_DEFAULT.quinzenaDescontoSeguro
                         };
                     } else {
                         pfState.tarifas = structuredClone(TARIFAS_DEFAULT);
@@ -58688,6 +58962,7 @@
                     console.error('[Pagamento Frete] Erro ao carregar configurações:', err);
                 }
             }
+
 
             async function buscarPainelDaQuinzena(dias) {
                 const snaps = await Promise.all(dias.map(d => getDoc(doc(db, 'painel_diario', d.iso))));
@@ -58760,6 +59035,7 @@
             function diaEhSomentePernoite(placa, dataIso, descFallback = '') {
                 const rotasDia = (pfState.painelCache[dataIso] || []).filter(r => {
                     if (!r || (!r.placa && !r.troca)) return false;
+                    if (r.bloqueio_pagamento === true) return false;
                     const st = norm(r.status);
                     if (st === 'PARADA' || st === 'SINISTRADO' || st === 'SINISTRADA') return false;
                     return (limpaPlaca(r.troca) || limpaPlaca(r.placa)) === placa;
@@ -58865,10 +59141,16 @@
                         return (limpaPlaca(r.troca) || limpaPlaca(r.placa)) === p;
                     });
 
+                    const teveRotaBloqueada = rotasDia.some(r => r.bloqueio_pagamento === true);
+
+                    // Exclui Parada, Sinistrado e rotas marcadas como NÃO PAGAR (bloqueio_pagamento === true)
                     const rotasValidas = rotasDia.filter(r => {
+                        if (r.bloqueio_pagamento === true) return false;
                         const st = norm(r.status);
                         return st !== 'PARADA' && st !== 'SINISTRADO' && st !== 'SINISTRADA';
                     });
+
+                    const diaTotalmenteBloqueado = teveRotaBloqueada && rotasValidas.length === 0;
 
                     if (rotasValidas.length > 0) {
                         let kmDia = 0;
@@ -58894,20 +59176,21 @@
                         base.km = kmDia;
                         base.qtdeFrete = qtdeFrete;
 
-                        if (descMotUnit > 0 && (!prev || parseNum(prev.motorista) === 0)) {
+                        if (descMotUnit > 0 && (!prev || parseNum(prev.motorista) === 0 || teveRotaBloqueada)) {
                             base.motorista = round2(qtdeFrete * descMotUnit);
                         }
-                    } else if (!prev) {
+                    } else if (diaTotalmenteBloqueado || !prev) {
                         base.descricao = '';
                         base.km = 0;
                         base.qtdeFrete = 0;
+                        if (diaTotalmenteBloqueado) base.motorista = 0;
                     }
 
-                    // 1. Dispersão KM automática (dbKm) — Pernoite puro nunca gera aviso de sem escala
+                    // 1. Dispersão KM automática (dbKm) — Pernoite puro ou dia bloqueado não entra nem gera alerta
                     const ehSoPernoite = diaEhSomentePernoite(p, diaObj.iso, base.descricao);
                     const kmInfo = pfState.kmCache[`${p}|${diaObj.iso}`];
 
-                    if (ehSoPernoite) {
+                    if (ehSoPernoite || diaTotalmenteBloqueado) {
                         base.semEscala = false;
                         if (!base.dispersaoManual) base.dispersaoKm = 0;
                     } else if (kmInfo) {
@@ -58925,29 +59208,26 @@
                         base.semEscala = false;
                     }
 
-                    // 2. Reembolsos automáticos do Enviar Pif Paf (somente Descarga e 2º Ajudante)
+                    // 2. Reembolsos automáticos do Enviar Pif Paf (somente Descarga e 2º Ajudante, sem apagar valores já lançados)
                     const compInfo = pfState.compPifPafCache?.[`${p}|${diaObj.iso}`];
                     if (!base.reembManual) {
-                        base.descarga = compInfo ? compInfo.descarga : 0;
-                        base.segundoAjudante = compInfo ? compInfo.segundoAjudante : 0;
-                        base.pedagio = 0;
+                        if (compInfo && compInfo.descarga > 0 && parseNum(base.descarga) === 0) {
+                            base.descarga = compInfo.descarga;
+                        }
+                        if (compInfo && compInfo.segundoAjudante > 0 && parseNum(base.segundoAjudante) === 0) {
+                            base.segundoAjudante = compInfo.segundoAjudante;
+                        }
                     }
 
                     return base;
                 });
-
-                if (!folhaExistente && diasMontados.length > 0) {
-                    const ult = diasMontados[diasMontados.length - 1];
-                    if (parseNum(prop.sascarFixo) > 0) ult.sascar = round2(parseNum(prop.sascarFixo));
-                    if (parseNum(prop.seguroFixo) > 0) ult.seguro = round2(parseNum(prop.seguroFixo));
-                }
 
                 const ajUnit = round2(parseNum(pfState.tarifas.ajudanteProprioUnit || 80));
                 const ajAtual = folhaExistente?.ajudanteProprio
                     ? { ...folhaExistente.ajudanteProprio }
                     : { qtd: 0, valorUnit: ajUnit, total: 0 };
 
-                return {
+                const folhaMontada = {
                     placa: p,
                     perfil: perfilDetectado || 'FIORINO',
                     periodoId: pfState.periodoId,
@@ -58964,6 +59244,9 @@
                     observacoes: folhaExistente?.observacoes || '',
                     updatedAt: folhaExistente?.updatedAt || ''
                 };
+
+                aplicarRegrasSascarSeguroNaFolha(folhaMontada);
+                return folhaMontada;
             }
 
             // ---------------- CARREGAMENTO DA QUINZENA ----------------
@@ -58974,11 +59257,20 @@
                 const ano = document.getElementById('pf-filtro-ano')?.value || String(new Date().getFullYear());
                 const mes = document.getElementById('pf-filtro-mes')?.value || String(new Date().getMonth() + 1).padStart(2, '0');
                 const quin = document.getElementById('pf-filtro-quinzena')?.value || '1';
+                const novoPeriodoId = `${ano}-${mes}_Q${quin}`;
+
+                // Limpa filtros de coluna ao trocar de quinzena
+                if (pfState.periodoId && pfState.periodoId !== novoPeriodoId) {
+                    if (typeof activeFilters !== 'undefined' && activeFilters['pf-tabela-consolidado']) {
+                        activeFilters['pf-tabela-consolidado'] = {};
+                    }
+                    if (window.linhasCongeladas) window.linhasCongeladas['pf-tabela-consolidado'] = null;
+                }
 
                 pfState.ano = ano;
                 pfState.mes = mes;
                 pfState.quinzena = quin;
-                pfState.periodoId = `${ano}-${mes}_Q${quin}`;
+                pfState.periodoId = novoPeriodoId;
 
                 const dias = obterDiasDaQuinzena(ano, mes, quin);
                 showLd();
@@ -59001,7 +59293,7 @@
                     const placasSet = new Set(Object.keys(salvasMapa));
                     Object.values(painelMapa).forEach(rotas => {
                         (rotas || []).forEach(r => {
-                            if (!r) return;
+                            if (!r || r.bloqueio_pagamento === true) return;
                             const st = norm(r.status);
                             if (st === 'PARADA' || st === 'SINISTRADO' || st === 'SINISTRADA') return;
                             const p = limpaPlaca(r.troca) || limpaPlaca(r.placa);
@@ -59024,20 +59316,28 @@
                             novasFolhas[p] = salva;
                         } else if (salva && !forcarSincronizacao) {
                             salva.tarifasSnapshot = structuredClone(pfState.tarifas);
-                            (salva.dias || []).forEach(d => {
-                                // Limpa avisos antigos de sem escala em dias que são Pernoite puro
-                                if (diaEhSomentePernoite(p, d.iso, d.descricao)) {
-                                    d.semEscala = false;
-                                }
-                                // Mantém somente Descarga e 2º Ajudante nos reembolsos automáticos (zera pedágio antigo)
-                                const c = compMapa[`${p}|${d.iso}`];
-                                if (!d.reembManual) {
-                                    d.descarga = c ? c.descarga : 0;
-                                    d.segundoAjudante = c ? c.segundoAjudante : 0;
-                                    d.pedagio = 0;
-                                }
-                            });
-                            novasFolhas[p] = salva;
+
+                            const temRotaBloqueadaNaQuinzena = dias.some(diaObj =>
+                                (painelMapa[diaObj.iso] || []).some(r =>
+                                    r && r.bloqueio_pagamento === true && (limpaPlaca(r.troca) || limpaPlaca(r.placa)) === p
+                                )
+                            );
+
+                            if (temRotaBloqueadaNaQuinzena) {
+                                novasFolhas[p] = montarDadosDiariosSincronizados(p, dias, salva);
+                            } else {
+                                (salva.dias || []).forEach(d => {
+                                    if (diaEhSomentePernoite(p, d.iso, d.descricao)) d.semEscala = false;
+                                    const c = compMapa[`${p}|${d.iso}`];
+                                    // Só preenche do Enviar Pif Paf onde ainda está zerado (nunca sobrescreve o que já foi salvo)
+                                    if (c && !d.reembManual) {
+                                        if (c.descarga > 0 && parseNum(d.descarga) === 0) d.descarga = c.descarga;
+                                        if (c.segundoAjudante > 0 && parseNum(d.segundoAjudante) === 0) d.segundoAjudante = c.segundoAjudante;
+                                    }
+                                });
+                                aplicarRegrasSascarSeguroNaFolha(salva);
+                                novasFolhas[p] = salva;
+                            }
                         } else {
                             novasFolhas[p] = montarDadosDiariosSincronizados(p, dias, salva);
                         }
@@ -59074,9 +59374,13 @@
                 else pfRenderizarDetalhePlaca();
             }
 
-            window.pfVoltarParaConsolidado = () => pfAlternarVisaoTela('consolidado');
+            window.pfVoltarParaConsolidado = async () => {
+                await pfFlushAutoSaveSePendente();
+                pfAlternarVisaoTela('consolidado');
+            };
 
-            window.pfAbrirDetalhePlaca = (placa) => {
+            window.pfAbrirDetalhePlaca = async (placa) => {
+                await pfFlushAutoSaveSePendente();
                 const p = limpaPlaca(placa);
                 if (!pfState.folhas[p]) return;
                 pfState.placaAtiva = p;
@@ -59203,8 +59507,7 @@
                 }
             };
 
-            // ---------------- VISÃO 1: CONSOLIDADO GERAL (CLEAN + PIX VISÍVEL + COMPLETA) ----------------
-                        window.pfTrocarAbaDetalhe = (aba) => {
+            window.pfTrocarAbaDetalhe = (aba) => {
                 pfState.abaDetalhe = aba || 'viagens';
                 document.querySelectorAll('.pf-det-tab[data-det-tab]').forEach(b => {
                     b.classList.toggle('active', b.dataset.detTab === pfState.abaDetalhe);
@@ -59214,12 +59517,101 @@
                 document.getElementById('pf-det-pane-obs')?.classList.toggle('active', pfState.abaDetalhe === 'obs');
             };
 
-            // ---------------- VISÃO 1: SOMENTE RELATÓRIO COMPLETO (EXCEL), LIMPO ----------------
+            window.pfAtualizarTotaisVisiveisConsolidado = () => {
+                const tbody = document.getElementById('pf-tbody-consolidado');
+                const tfoot = document.getElementById('pf-tfoot-consolidado');
+                const kpisEl = document.getElementById('pf-cons-kpis');
+                if (!tbody || !tfoot) return;
+
+                const placasVisiveis = Array.from(tbody.querySelectorAll('tr[data-placa]'))
+                    .filter(tr => tr.style.display !== 'none')
+                    .map(tr => tr.getAttribute('data-placa'))
+                    .filter(p => Boolean(pfState.folhas[p]));
+
+                const T = {
+                    viagens: 0, freteKm: 0, km: 0, dispKm: 0, vlrDisp: 0,
+                    sascar: 0, comb: 0, desconto: 0, motorista: 0, falta: 0, totalDesc: 0,
+                    ajTotal: 0, reemb: 0, extra: 0, reembTot: 0, saldoFinal: 0, fechadas: 0
+                };
+
+                placasVisiveis.forEach(p => {
+                    const folha = pfState.folhas[p];
+                    const t = calcularFolha(folha).totais;
+                    T.viagens += t.qtdeFrete;
+                    T.freteKm = round2(T.freteKm + t.freteMaisKm);
+                    T.km = round1(T.km + t.km);
+                    T.dispKm = round1(T.dispKm + t.dispKmPago);
+                    T.vlrDisp = round2(T.vlrDisp + t.valorDisp);
+                    T.sascar = round2(T.sascar + t.sascar);
+                    T.comb = round2(T.comb + t.combustivel);
+                    T.desconto = round2(T.desconto + t.desconto);
+                    T.motorista = round2(T.motorista + t.motorista);
+                    T.falta = round2(T.falta + t.faltaAvaria);
+                    T.totalDesc = round2(T.totalDesc + t.totalDesconto);
+                    T.ajTotal = round2(T.ajTotal + t.ajTotal);
+                    T.reemb = round2(T.reemb + t.reembolsoSemExtra);
+                    T.extra = round2(T.extra + t.extra);
+                    T.reembTot = round2(T.reembTot + t.reembolso);
+                    T.saldoFinal = round2(T.saldoFinal + t.saldoFinal);
+                    if (folha.status === 'FECHADO' || folha.status === 'ENVIADO') T.fechadas++;
+                });
+
+                const mediaGeralDiaria = T.viagens > 0 ? round2(T.freteKm / T.viagens) : 0;
+
+                if (kpisEl) {
+                    kpisEl.innerHTML = `
+                        <div class="pf-kpi-cell is-main">
+                            <small>Total da Folha</small>
+                            <strong style="color:#059669;">${fmtBRL(T.saldoFinal)}</strong>
+                            <span>${placasVisiveis.length} placa(s) • ${T.fechadas} fechada(s)</span>
+                        </div>
+                        <div class="pf-kpi-cell">
+                            <small>Frete + KM (${T.viagens} viagens)</small>
+                            <strong>${fmtBRL(T.freteKm)}</strong>
+                            <span>${fmtNumBR(T.km, 1)} km • Média ${fmtBRL(mediaGeralDiaria)}</span>
+                        </div>
+                        <div class="pf-kpi-cell">
+                            <small>Dispersão + AJ + Reembolso</small>
+                            <strong>${fmtBRL(round2(T.vlrDisp + T.ajTotal + T.reembTot))}</strong>
+                            <span>Disp. ${fmtBRL(T.vlrDisp)} • AJ ${fmtBRL(T.ajTotal)} • Reemb. ${fmtBRL(T.reembTot)}</span>
+                        </div>
+                        <div class="pf-kpi-cell">
+                            <small>Descontos Totais</small>
+                            <strong style="color:${T.totalDesc > 0 ? '#dc2626' : 'var(--text-main)'};">${T.totalDesc > 0 ? '-' + fmtBRL(T.totalDesc) : fmtBRL(0)}</strong>
+                            <span>Mot. ${fmtBRL(T.motorista)} • Sascar ${fmtBRL(T.sascar)} • Outros ${fmtBRL(round2(T.comb + T.desconto + T.falta))}</span>
+                        </div>
+                    `;
+                }
+
+                tfoot.innerHTML = `
+                    <tr>
+                        <td class="pf-sticky-left">TOTAL (${placasVisiveis.length})</td>
+                        <td colspan="4"></td>
+                        <td class="tc">${T.viagens}</td>
+                        <td class="tr">${fmtBRL(T.freteKm)}</td>
+                        <td class="tr">${fmtBRL(mediaGeralDiaria)}</td>
+                        <td class="tr">${fmtNumBR(T.km, 2)}</td>
+                        <td class="tr">${fmtNumBR(T.dispKm, 2)}</td>
+                        <td class="tr" style="color:var(--accent);">${fmtBRL(T.vlrDisp)}</td>
+                        <td class="tr">${fmtBRL(T.sascar)}</td>
+                        <td class="tr">${fmtBRL(T.comb)}</td>
+                        <td class="tr">${fmtBRL(T.desconto)}</td>
+                        <td class="tr">${fmtBRL(T.motorista)}</td>
+                        <td class="tr" style="color:#dc2626;">${fmtBRL(T.falta)}</td>
+                        <td class="tr" style="color:#059669;">${fmtBRL(T.ajTotal)}</td>
+                        <td class="tr" style="color:#0284c7;">${fmtBRL(T.reemb)}</td>
+                        <td class="tr">${fmtBRL(T.extra)}</td>
+                        <td class="tr"><span class="pf-total-val">${fmtBRL(T.saldoFinal)}</span></td>
+                        <td colspan="6"></td>
+                    </tr>
+                `;
+            };
+
+            // ---------------- VISÃO 1: RELATÓRIO COMPLETO (EXCEL) COM FILTROS DE COLUNA ----------------
             window.pfRenderizarConsolidado = () => {
                 const thead = document.getElementById('pf-thead-consolidado');
                 const tbody = document.getElementById('pf-tbody-consolidado');
                 const tfoot = document.getElementById('pf-tfoot-consolidado');
-                const kpisEl = document.getElementById('pf-cons-kpis');
                 const alertaEl = document.getElementById('pf-alerta-global-escala');
                 const titEl = document.getElementById('pf-cons-titulo');
                 if (!thead || !tbody || !tfoot) return;
@@ -59232,7 +59624,7 @@
                 const termo = norm(document.getElementById('pf-busca-placa')?.value || '');
                 const todasPlacas = Object.keys(pfState.folhas).sort();
 
-                                let totalSemEscalaDias = 0;
+                let totalSemEscalaDias = 0;
                 let totalSemEscalaPlacas = 0;
                 const placasDispAlta = [];
 
@@ -59278,61 +59670,6 @@
                     return true;
                 });
 
-
-                const T = {
-                    viagens: 0, freteKm: 0, km: 0, dispKm: 0, vlrDisp: 0,
-                    sascar: 0, comb: 0, desconto: 0, motorista: 0, falta: 0, totalDesc: 0,
-                    ajTotal: 0, reemb: 0, extra: 0, reembTot: 0, saldoFinal: 0, fechadas: 0
-                };
-
-                linhas.forEach(({ folha, calc }) => {
-                    const t = calc.totais;
-                    T.viagens += t.qtdeFrete;
-                    T.freteKm = round2(T.freteKm + t.freteMaisKm);
-                    T.km = round1(T.km + t.km);
-                    T.dispKm = round1(T.dispKm + t.dispKmPago);
-                    T.vlrDisp = round2(T.vlrDisp + t.valorDisp);
-                    T.sascar = round2(T.sascar + t.sascar);
-                    T.comb = round2(T.comb + t.combustivel);
-                    T.desconto = round2(T.desconto + t.desconto);
-                    T.motorista = round2(T.motorista + t.motorista);
-                    T.falta = round2(T.falta + t.faltaAvaria);
-                    T.totalDesc = round2(T.totalDesc + t.totalDesconto);
-                    T.ajTotal = round2(T.ajTotal + t.ajTotal);
-                    T.reemb = round2(T.reemb + t.reembolsoSemExtra);
-                    T.extra = round2(T.extra + t.extra);
-                    T.reembTot = round2(T.reembTot + t.reembolso);
-                    T.saldoFinal = round2(T.saldoFinal + t.saldoFinal);
-                    if (folha.status === 'FECHADO' || folha.status === 'ENVIADO') T.fechadas++;
-                });
-
-                const mediaGeralDiaria = T.viagens > 0 ? round2(T.freteKm / T.viagens) : 0;
-
-                if (kpisEl) {
-                    kpisEl.innerHTML = `
-                        <div class="pf-kpi-cell is-main">
-                            <small>Total da Folha</small>
-                            <strong style="color:#059669;">${fmtBRL(T.saldoFinal)}</strong>
-                            <span>${linhas.length} placa(s) • ${T.fechadas} fechada(s)</span>
-                        </div>
-                        <div class="pf-kpi-cell">
-                            <small>Frete + KM (${T.viagens} viagens)</small>
-                            <strong>${fmtBRL(T.freteKm)}</strong>
-                            <span>${fmtNumBR(T.km, 1)} km • Média ${fmtBRL(mediaGeralDiaria)}</span>
-                        </div>
-                        <div class="pf-kpi-cell">
-                            <small>Dispersão + AJ + Reembolso</small>
-                            <strong>${fmtBRL(round2(T.vlrDisp + T.ajTotal + T.reembTot))}</strong>
-                            <span>Disp. ${fmtBRL(T.vlrDisp)} • AJ ${fmtBRL(T.ajTotal)} • Reemb. ${fmtBRL(T.reembTot)}</span>
-                        </div>
-                        <div class="pf-kpi-cell">
-                            <small>Descontos Totais</small>
-                            <strong style="color:${T.totalDesc > 0 ? '#dc2626' : 'var(--text-main)'};">${T.totalDesc > 0 ? '-' + fmtBRL(T.totalDesc) : fmtBRL(0)}</strong>
-                            <span>Mot. ${fmtBRL(T.motorista)} • Sascar ${fmtBRL(T.sascar)} • Outros ${fmtBRL(round2(T.comb + T.desconto + T.falta))}</span>
-                        </div>
-                    `;
-                }
-
                 const fmtZero = (v) => (v && Math.abs(v) > 0.001) ? fmtNumBR(v, 2) : '';
 
                 const renderPixCell = (prop) => {
@@ -59349,33 +59686,41 @@
                     `;
                 };
 
+                const filtrosAtuais = (typeof activeFilters !== 'undefined' && activeFilters['pf-tabela-consolidado'])
+                    ? activeFilters['pf-tabela-consolidado']
+                    : {};
+                const thF = (label, col, cls = '') => {
+                    const ativoCls = filtrosAtuais[col] ? ' filter-active' : '';
+                    return `<th${cls ? ` class="${cls}"` : ''}>${label} <i class="ph-fill ph-caret-down filter-icon${ativoCls}" data-col="${col}"></i></th>`;
+                };
+
                 thead.innerHTML = `
                     <tr>
-                        <th class="pf-sticky-left">Placa</th>
-                        <th>Perfil</th>
-                        <th>PIX</th>
-                        <th>Tipo PIX</th>
-                        <th>Cedente</th>
-                        <th class="tc">Viag.</th>
-                        <th class="tr">Frete + KM</th>
-                        <th class="tr">Média</th>
-                        <th class="tr">KM Total</th>
-                        <th class="tr">Disp. KM</th>
-                        <th class="tr">Vlr Disp.</th>
-                        <th class="tr">Sascar</th>
-                        <th class="tr">Combust.</th>
-                        <th class="tr">Desconto</th>
-                        <th class="tr">Motorista</th>
-                        <th class="tr">Falta/Av.</th>
-                        <th class="tr">AJ Próprio</th>
-                        <th class="tr">Reembolso</th>
-                        <th class="tr">Extra</th>
-                        <th class="tr pf-col-total-hdr">Total Geral</th>
-                        <th>Banco</th>
-                        <th>Tipo Conta</th>
-                        <th>Agência</th>
-                        <th>Conta</th>
-                        <th class="tc">Status</th>
+                        ${thF('Placa', 0, 'pf-sticky-left')}
+                        ${thF('Perfil', 1)}
+                        ${thF('PIX', 2)}
+                        ${thF('Tipo PIX', 3)}
+                        ${thF('Cedente', 4)}
+                        ${thF('Viag.', 5, 'tc')}
+                        ${thF('Frete + KM', 6, 'tr')}
+                        ${thF('Média', 7, 'tr')}
+                        ${thF('KM Total', 8, 'tr')}
+                        ${thF('Disp. KM', 9, 'tr')}
+                        ${thF('Vlr Disp.', 10, 'tr')}
+                        ${thF('Sascar', 11, 'tr')}
+                        ${thF('Combust.', 12, 'tr')}
+                        ${thF('Desconto', 13, 'tr')}
+                        ${thF('Motorista', 14, 'tr')}
+                        ${thF('Falta/Av.', 15, 'tr')}
+                        ${thF('AJ Próprio', 16, 'tr')}
+                        ${thF('Reembolso', 17, 'tr')}
+                        ${thF('Extra', 18, 'tr')}
+                        ${thF('Total Geral', 19, 'tr pf-col-total-hdr')}
+                        ${thF('Banco', 20)}
+                        ${thF('Tipo Conta', 21)}
+                        ${thF('Agência', 22)}
+                        ${thF('Conta', 23)}
+                        ${thF('Status', 24, 'tc')}
                         <th class="tc">Ações</th>
                     </tr>
                 `;
@@ -59387,7 +59732,7 @@
                         const t = calc.totais;
                         const stCls = folha.status === 'ENVIADO' ? 'st-enviado' : (folha.status === 'FECHADO' ? 'st-fechado' : 'st-rascunho');
                         const alertaPlaca = temKmSuspeito
-                            ? ` <span class="pf-status-pill st-danger" title="Dispersão acima de 500 km/dia">KM</span>`
+                            ? ` <span class="pf-status-pill st-danger" title="Dispersão acima de ${LIMITE_ALERTA_DISP_ALTA} km/dia">KM</span>`
                             : (calc.qtdSemEscala > 0 ? ` <span class="pf-status-pill st-warn" title="${calc.qtdSemEscala} dia(s) sem escala">${calc.qtdSemEscala}</span>` : '');
 
                         const bancoClean = norm(prop.banco) === 'ICAPHI TRANSPORTES' ? 'Icaphi' : (prop.banco || '');
@@ -59397,24 +59742,24 @@
                         const tipoPixClean = norm(prop.tipoPix) === 'ICAPHI TRANSPORTES' ? '—' : (prop.tipoPix || '');
 
                         return `
-                            <tr onclick="window.pfAbrirDetalhePlaca('${escJs(placa)}')">
-                                <td class="pf-sticky-left"><strong>${escHtml(placa)}</strong>${alertaPlaca}</td>
+                            <tr data-placa="${escHtml(placa)}" onclick="window.pfAbrirDetalhePlaca('${escJs(placa)}')">
+                                <td class="pf-sticky-left" data-valor="${escHtml(placa)}"><strong>${escHtml(placa)}</strong>${alertaPlaca}</td>
                                 <td class="pf-muted-txt">${escHtml(folha.perfil || '-')}</td>
                                 <td>${renderPixCell(prop)}</td>
                                 <td class="pf-muted-txt">${escHtml(tipoPixClean)}</td>
                                 <td style="font-weight: 600;">${escHtml(prop.nome || '—')}</td>
-                                <td class="tc" style="font-weight: 700;">${t.qtdeFrete}</td>
-                                <td class="tr">${fmtZero(t.freteMaisKm)}</td>
-                                <td class="tr pf-muted-txt">${fmtZero(t.mediaDiaria)}</td>
-                                <td class="tr">${fmtZero(t.km)}</td>
-                                <td class="tr">${fmtZero(t.dispKmPago)}</td>
-                                <td class="tr" style="font-weight: 700; color: ${temKmSuspeito ? '#dc2626' : (t.valorDisp > 0 ? 'var(--accent)' : 'inherit')};">${fmtZero(t.valorDisp)}</td>
-                                <td class="tr">${fmtZero(t.sascar)}</td>
-                                <td class="tr">${fmtZero(t.combustivel)}</td>
-                                <td class="tr">${fmtZero(t.desconto)}</td>
-                                <td class="tr">${fmtZero(t.motorista)}</td>
-                                <td class="tr" style="color: #dc2626;">${fmtZero(t.faltaAvaria)}</td>
-                                <td class="tr" onclick="event.stopPropagation()">
+                                <td class="tc" style="font-weight: 700;" data-valor="${t.qtdeFrete}">${t.qtdeFrete}</td>
+                                <td class="tr" data-valor="${t.freteMaisKm}">${fmtZero(t.freteMaisKm)}</td>
+                                <td class="tr pf-muted-txt" data-valor="${t.mediaDiaria}">${fmtZero(t.mediaDiaria)}</td>
+                                <td class="tr" data-valor="${t.km}">${fmtZero(t.km)}</td>
+                                <td class="tr" data-valor="${t.dispKmPago}">${fmtZero(t.dispKmPago)}</td>
+                                <td class="tr" data-valor="${t.valorDisp}" style="font-weight: 700; color: ${temKmSuspeito ? '#dc2626' : (t.valorDisp > 0 ? 'var(--accent)' : 'inherit')};">${fmtZero(t.valorDisp)}</td>
+                                <td class="tr" data-valor="${t.sascar}">${fmtZero(t.sascar)}</td>
+                                <td class="tr" data-valor="${t.combustivel}">${fmtZero(t.combustivel)}</td>
+                                <td class="tr" data-valor="${t.desconto}">${fmtZero(t.desconto)}</td>
+                                <td class="tr" data-valor="${t.motorista}">${fmtZero(t.motorista)}</td>
+                                <td class="tr" data-valor="${t.faltaAvaria}" style="color: #dc2626;">${fmtZero(t.faltaAvaria)}</td>
+                                <td class="tr" data-valor="${t.ajTotal}" onclick="event.stopPropagation()">
                                     <div style="display:inline-flex;align-items:center;gap:4px;justify-content:flex-end;">
                                         <span style="font-weight: 700; color: ${t.ajTotal > 0 ? '#059669' : 'var(--text-muted)'};">${t.ajTotal > 0 ? `${t.ajQtd}x ${fmtBRL(t.ajTotal)}` : ''}</span>
                                         <button type="button" class="pf-mini-icon-btn" title="Editar AJ Próprio" onclick="window.pfEditarAJPlacaRapido('${escJs(placa)}')">
@@ -59427,9 +59772,9 @@
                                         ` : ''}
                                     </div>
                                 </td>
-                                <td class="tr" style="color: #0284c7; font-weight: 600;">${fmtZero(t.reembolsoSemExtra)}</td>
-                                <td class="tr">${fmtZero(t.extra)}</td>
-                                <td class="tr"><span class="pf-total-val">${fmtBRL(t.saldoFinal)}</span></td>
+                                <td class="tr" data-valor="${t.reembolsoSemExtra}" style="color: #0284c7; font-weight: 600;">${fmtZero(t.reembolsoSemExtra)}</td>
+                                <td class="tr" data-valor="${t.extra}">${fmtZero(t.extra)}</td>
+                                <td class="tr" data-valor="${t.saldoFinal}"><span class="pf-total-val">${fmtBRL(t.saldoFinal)}</span></td>
                                 <td class="pf-muted-txt">${escHtml(bancoClean)}</td>
                                 <td class="pf-muted-txt">${escHtml(tipoContaClean)}</td>
                                 <td class="pf-muted-txt">${escHtml(agClean)}</td>
@@ -59450,28 +59795,11 @@
                     }).join('');
                 }
 
-                tfoot.innerHTML = `
-                    <tr>
-                        <td class="pf-sticky-left">TOTAL (${linhas.length})</td>
-                        <td colspan="4"></td>
-                        <td class="tc">${T.viagens}</td>
-                        <td class="tr">${fmtBRL(T.freteKm)}</td>
-                        <td class="tr">${fmtBRL(mediaGeralDiaria)}</td>
-                        <td class="tr">${fmtNumBR(T.km, 2)}</td>
-                        <td class="tr">${fmtNumBR(T.dispKm, 2)}</td>
-                        <td class="tr" style="color:var(--accent);">${fmtBRL(T.vlrDisp)}</td>
-                        <td class="tr">${fmtBRL(T.sascar)}</td>
-                        <td class="tr">${fmtBRL(T.comb)}</td>
-                        <td class="tr">${fmtBRL(T.desconto)}</td>
-                        <td class="tr">${fmtBRL(T.motorista)}</td>
-                        <td class="tr" style="color:#dc2626;">${fmtBRL(T.falta)}</td>
-                        <td class="tr" style="color:#059669;">${fmtBRL(T.ajTotal)}</td>
-                        <td class="tr" style="color:#0284c7;">${fmtBRL(T.reemb)}</td>
-                        <td class="tr">${fmtBRL(T.extra)}</td>
-                        <td class="tr"><span class="pf-total-val">${fmtBRL(T.saldoFinal)}</span></td>
-                        <td colspan="6"></td>
-                    </tr>
-                `;
+                if (typeof applyFilters === 'function' && Object.keys(filtrosAtuais).length > 0) {
+                    applyFilters('pf-tabela-consolidado', true);
+                } else {
+                    window.pfAtualizarTotaisVisiveisConsolidado();
+                }
             };
 
             function pfRenderizarBlocosInferioresConsolidado() {}
@@ -59738,6 +60066,7 @@
                     ]);
                     pfState.folhas[p] = montarDadosDiariosSincronizados(p, dias, folha);
                     pfRenderizarDetalhePlaca();
+                    await pfPersistirPlacaSilencioso(p);
                 } finally {
                     hideLd();
                 }
@@ -59757,18 +60086,13 @@
                     d.dispAltaConfirmada = true;
                 } else {
                     d[campo] = round2(parseNum(valor));
-                    if (['descarga', 'extra', 'segundoAjudante', 'pedagio'].includes(campo)) {
-                        d.reembManual = true;
-                    }
+                    if (['descarga', 'extra', 'segundoAjudante', 'pedagio'].includes(campo)) d.reembManual = true;
+                    if (campo === 'sascar') d.sascarManual = true;
+                    if (campo === 'seguro') d.seguroManual = true;
                 }
-                pfRenderizarDetalhePlaca();
-            };
 
-            window.pfConfirmarDispAlta = (idx) => {
-                const folha = pfState.folhas[pfState.placaAtiva];
-                if (!folha || !folha.dias[idx]) return;
-                folha.dias[idx].dispAltaConfirmada = true;
                 pfRenderizarDetalhePlaca();
+                pfAgendarAutoSave(pfState.placaAtiva, false);
             };
 
             window.pfResolverSemEscala = (idx, escalaVal) => {
@@ -59784,6 +60108,16 @@
                 d.dispersaoManual = true;
                 d.semEscala = false;
                 pfRenderizarDetalhePlaca();
+                pfAgendarAutoSave(pfState.placaAtiva, true);
+            };
+
+            window.pfConfirmarDispAlta = (idx) => {
+                const folha = pfState.folhas[pfState.placaAtiva];
+                if (!folha || !folha.dias[idx]) return;
+                folha.dias[idx].dispAltaConfirmada = true;
+                folha.dias[idx].dispersaoManual = true;
+                pfRenderizarDetalhePlaca();
+                pfAgendarAutoSave(pfState.placaAtiva, true);
             };
 
             window.pfIgnorarSemEscala = (idx) => {
@@ -59794,6 +60128,7 @@
                 folha.dias[idx].semEscala = false;
                 folha.dias[idx].dispAltaConfirmada = true;
                 pfRenderizarDetalhePlaca();
+                pfAgendarAutoSave(pfState.placaAtiva, true);
             };
 
             window.pfAoAlterarAJ = (campo, valor) => {
@@ -59811,6 +60146,7 @@
                     folha.ajudanteProprio.total = round2(parseNum(valor));
                 }
                 pfRenderizarDetalhePlaca();
+                pfAgendarAutoSave(pfState.placaAtiva, false);
             };
 
             window.pfAtualizarTextoObs = () => {
@@ -59818,6 +60154,7 @@
                 if (!folha) return;
                 folha.informativo = document.getElementById('pf-inp-informativo')?.value || '';
                 folha.observacoes = document.getElementById('pf-inp-obs')?.value || '';
+                pfAgendarAutoSave(pfState.placaAtiva, false);
             };
 
             window.pfImportarComplementosPifPaf = async () => {
@@ -59834,20 +60171,21 @@
 
                     folha.dias.forEach(d => {
                         const c = compMapa[`${p}|${d.iso}`];
-                        d.descarga = c ? c.descarga : 0;
-                        d.segundoAjudante = c ? c.segundoAjudante : 0;
-                        if (!d.reembManual) d.pedagio = 0;
                         if (c && c.qtd > 0) {
+                            d.descarga = c.descarga;
+                            d.segundoAjudante = c.segundoAjudante;
                             qtdItens += c.qtd;
                             totalImportado = round2(totalImportado + c.descarga + c.segundoAjudante);
                         }
                     });
 
                     pfRenderizarDetalhePlaca();
+                    await pfPersistirPlacaSilencioso(p);
+
                     if (qtdItens === 0) {
                         alert(`Nenhuma Descarga ou 2º Ajudante encontrada em Enviar Pif Paf para ${p} nesta quinzena.`);
                     } else {
-                        alert(`✅ ${qtdItens} lançamento(s) de Descarga / 2º Ajudante (${fmtBRL(totalImportado)}) importado(s) para ${p}. Revise e clique em Salvar.`);
+                        alert(`✅ ${qtdItens} lançamento(s) de Descarga / 2º Ajudante (${fmtBRL(totalImportado)}) importado(s) e salvo(s) para ${p}.`);
                     }
                 } catch (err) {
                     console.error('[Pagamento Frete] Erro ao importar Enviar Pif Paf:', err);
@@ -59856,6 +60194,7 @@
                     hideLd();
                 }
             };
+
 
             window.pfSalvarPlacaAtual = async (silencioso = false) => {
                 const p = pfState.placaAtiva;
@@ -59917,6 +60256,12 @@
                 document.getElementById('pf-val-aj-unit').value = round2(pfState.tarifas.ajudanteProprioUnit ?? 80);
                 document.getElementById('pf-val-disp-min').value = Number(pfState.tarifas.limiteDispersaoKm ?? 50);
                 document.getElementById('pf-val-desc-mot-padrao').value = round2(pfState.tarifas.descontoMotoristaIcaphiPadrao ?? 100);
+
+                const selSasc = document.getElementById('pf-val-quinz-sascar');
+                const selSeg = document.getElementById('pf-val-quinz-seguro');
+                if (selSasc) selSasc.value = pfState.tarifas.quinzenaDescontoSascar ?? '1';
+                if (selSeg) selSeg.value = pfState.tarifas.quinzenaDescontoSeguro ?? '2';
+
                 document.getElementById('modal-pf-valores').classList.add('open');
             };
 
@@ -59947,6 +60292,8 @@
                     ajudanteProprioUnit: round2(parseNum(document.getElementById('pf-val-aj-unit')?.value)),
                     limiteDispersaoKm: Math.max(0, parseNum(document.getElementById('pf-val-disp-min')?.value)),
                     descontoMotoristaIcaphiPadrao: round2(parseNum(document.getElementById('pf-val-desc-mot-padrao')?.value)),
+                    quinzenaDescontoSascar: document.getElementById('pf-val-quinz-sascar')?.value || '1',
+                    quinzenaDescontoSeguro: document.getElementById('pf-val-quinz-seguro')?.value || '2',
                     updatedAt: new Date().toISOString()
                 };
 
@@ -59955,11 +60302,14 @@
                     await setDoc(doc(db, COL_VALORES, 'padrao'), payload);
                     pfState.tarifas = payload;
                     Object.values(pfState.folhas).forEach(f => {
-                        if (f.status === 'RASCUNHO') f.tarifasSnapshot = structuredClone(payload);
+                        if (f.status === 'RASCUNHO') {
+                            f.tarifasSnapshot = structuredClone(payload);
+                            aplicarRegrasSascarSeguroNaFolha(f);
+                        }
                     });
                     window.pfFecharModal('modal-pf-valores');
                     pfAlternarVisaoTela(pfState.modoTela);
-                    alert('✅ Tabela de valores atualizada!');
+                    alert('✅ Tabela de valores e regras de quinzena atualizadas!');
                 } catch (err) {
                     console.error('[Pagamento Frete] Erro ao salvar valores:', err);
                     alert('Erro ao salvar tarifas: ' + err.message);
