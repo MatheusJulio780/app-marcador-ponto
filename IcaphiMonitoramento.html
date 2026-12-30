@@ -14759,7 +14759,7 @@
                 <div class="header-left">
                     <div class="header-icon-box"><i class="ph-bold ph-chart-bar"></i></div>
                     <div class="header-title-wrap">
-                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.16.4</h2>
+                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.16.5</h2>
                         <span class="header-subtitle">Acompanhamento de rotas e entregas em tempo real</span>
                     </div>
                 </div>
@@ -27940,13 +27940,14 @@
 
                             const isParada = trimUpper(rota.status) === 'PARADA';
                             const isSinistrado = trimUpper(rota.status) === 'SINISTRADO' || trimUpper(rota.status) === 'SINISTRADA';
+                            const hasSinistrada = notasPlaca.some(n => trimUpper(n.status) === 'SINISTRADA' || trimUpper(n.status) === 'SINISTRADO');
                             const hasPernoite = notasPlaca.some(n => trimUpper(n.status) === 'PERNOITE');
                             const hasDescarregando = notasPlaca.some(n => trimUpper(n.status) === 'DESCARREGANDO');
                             const hasAguardando = notasPlaca.some(n => trimUpper(n.status) === 'AGUARDANDO');
                             const hasTrafegando = notasPlaca.some(n => trimUpper(n.status) === 'TRAFEGANDO');
 
                             let stRotaCalc = "";
-                            if (qtd_nf === 0) { stRotaCalc = ""; } else if (isParada) { stRotaCalc = "PARADA"; } else if (isSinistrado) { stRotaCalc = "SINISTRADA"; } else if (hasPernoite) { stRotaCalc = "PERNOITE"; } else if (hasDescarregando) { stRotaCalc = "DESCARREGANDO"; } else if (hasAguardando) { stRotaCalc = "AGUARDANDO NO CLIENTE"; } else if (hasTrafegando) { stRotaCalc = "TRAFEGANDO"; } else if (realizada === qtd_nf && devolucao === 0 && reentrega === 0) { stRotaCalc = "VEÍCULO VAZIO"; } else if ((realizada + devolucao + reentrega) === qtd_nf) { stRotaCalc = "FINALIZADO"; } else if (pendente < 11) { stRotaCalc = "PRÓXIMO DE TERMINAR"; } else { stRotaCalc = "EM ROTA"; }
+                            if (qtd_nf === 0) { stRotaCalc = ""; } else if (isParada) { stRotaCalc = "PARADA"; } else if (isSinistrado || hasSinistrada) { stRotaCalc = "SINISTRADA"; } else if (hasPernoite) { stRotaCalc = "PERNOITE"; } else if (hasDescarregando) { stRotaCalc = "DESCARREGANDO"; } else if (hasAguardando) { stRotaCalc = "AGUARDANDO NO CLIENTE"; } else if (hasTrafegando) { stRotaCalc = "TRAFEGANDO"; } else if (realizada === qtd_nf && devolucao === 0 && reentrega === 0) { stRotaCalc = "VEÍCULO VAZIO"; } else if ((realizada + devolucao + reentrega) === qtd_nf) { stRotaCalc = "FINALIZADO"; } else if (pendente < 11) { stRotaCalc = "PRÓXIMO DE TERMINAR"; } else { stRotaCalc = "EM ROTA"; }
 
                             // =========================================================================
                             // 🟢 NOVA LÓGICA DE NOTIFICAÇÃO (Calculada junto com a tabela)
@@ -31826,11 +31827,19 @@
                 entregues: notasBrutas.filter(n => getSt(n.status) === 'ENTREGUE'),
                 reentregas: notasBrutas.filter(n => getSt(n.status) === 'REENTREGA'),
                 devolucoes: notasBrutas.filter(n => getSt(n.status) === 'DEVOLUÇÃO' || getSt(n.status) === 'DEVOLUCAO'),
+                sinistradas: notasBrutas.filter(n => getSt(n.status) === 'SINISTRADA' || getSt(n.status) === 'SINISTRADO'),
                 parciais: notasBrutas.filter(n => n.parcial && String(n.parcial).trim() !== "")
             };
 
+            const statusViagemSinistro = getSt(d.statusViagem) === 'SINISTRADO' || getSt(d.statusViagem) === 'SINISTRADA';
+            const temSinistro = d.sinistradas.length > 0 || statusViagemSinistro;
+            const sinistradasOrdenadasTxt = [...d.sinistradas]
+                .sort((a, b) => (parseInt(cleanNF(a.nf), 10) || 0) - (parseInt(cleanNF(b.nf), 10) || 0))
+                .map(n => cleanNF(n.nf))
+                .join(', ');
+
             // 4. Cálculo rigoroso do selo de anexo (Agora com FOTO e ANEXADO agrupados)
-            const excecoesApp = ['REENTREGA', 'DEVOLUÇÃO', 'DEVOLUCAO', 'SINISTRADA', 'PERNOITE'];
+            const excecoesApp = ['REENTREGA', 'DEVOLUÇÃO', 'DEVOLUCAO', 'SINISTRADA', 'SINISTRADO', 'PERNOITE'];
             let qtdNotas = d.notas.length;
 
             let notasComFoto = d.notas.filter(n => {
@@ -31867,7 +31876,12 @@
             });
 
             const numColunas = 10;
-            const numLinhas = 11; 
+            const linhasNecessariasEntregues = Math.ceil(canhotosMapeados.length / numColunas);
+            const numLinhas = temSinistro
+                ? Math.max(7, Math.min(11, linhasNecessariasEntregues + 1))
+                : 11;
+            const mBloco = temSinistro ? 7 : 10;
+            const mFinal = temSinistro ? 10 : 15;
 
             let linhasCanhotos = Array.from({ length: numLinhas }, () =>
                 Array.from({ length: numColunas }, () => ({ text: '', alignment: 'center' }))
@@ -32037,15 +32051,43 @@
                     },
                     {
                         table: {
+                            widths: temSinistro ? ['42%', '30%', '28%'] : ['50%', '50%'],
+                            body: [
+                                temSinistro
+                                    ? [
+                                        { text: `ANEXO: ${d.textoApp}`, bold: true, alignment: 'center', fillColor: '#f1f5f9' },
+                                        { text: `TOTAL DE NFS: ${d.notas.length}`, bold: true, alignment: 'center', fillColor: '#f1f5f9' },
+                                        { text: 'OCORRÊNCIA: SINISTRO', bold: true, alignment: 'center', color: '#991b1b', fillColor: '#fef2f2' }
+                                    ]
+                                    : [
+                                        { text: `ANEXO: ${d.textoApp}`, bold: true, alignment: 'center', fillColor: '#f1f5f9' },
+                                        { text: `TOTAL DE NFS: ${d.notas.length}`, bold: true, alignment: 'center', fillColor: '#f1f5f9' }
+                                    ]
+                            ]
+                        },
+                        layout: layoutPremium,
+                        margin: [0, 0, 0, mBloco]
+                    },
+                    {
+                        table: {
                             widths: Array(10).fill('*'),
                             body: [
                                 [{ text: 'RELAÇÃO DE CANHOTOS ENTREGUES', colSpan: 10, alignment: 'center', bold: true, fontSize: 10, fillColor: '#e2e8f0' }, {}, {}, {}, {}, {}, {}, {}, {}, {}],
                                 ...linhasCanhotos,
-                                [{ text: `RESUMO: ${d.entregues.length} Entregues   |   ${d.reentregas.length} Reentregas   |   ${d.devolucoes.length} Devoluções`, colSpan: 10, alignment: 'center', bold: true, fillColor: '#f8fafc' }, {}, {}, {}, {}, {}, {}, {}, {}, {}]
+                                [{
+                                    text: [
+                                        { text: `RESUMO: ${d.entregues.length} Entregues   |   ${d.reentregas.length} Reentregas   |   ${d.devolucoes.length} Devoluções` },
+                                        ...(d.sinistradas.length > 0 ? [{ text: `   |   ${d.sinistradas.length} Sinistrada(s)`, color: '#991b1b' }] : [])
+                                    ],
+                                    colSpan: 10,
+                                    alignment: 'center',
+                                    bold: true,
+                                    fillColor: '#f8fafc'
+                                }, {}, {}, {}, {}, {}, {}, {}, {}, {}]
                             ]
                         },
                         layout: layoutPremium,
-                        margin: [0, 0, 0, 10]
+                        margin: [0, 0, 0, mBloco]
                     },
                     {
                         text: [
@@ -32057,7 +32099,7 @@
                             { text: 'SEM ANEXO', fontSize: 8, bold: true, color: '#475569' }
                         ],
                         alignment: 'center',
-                        margin: [0, -5, 0, 10]
+                        margin: [0, -5, 0, mBloco]
                     },
                     {
                         table: {
@@ -32072,11 +32114,29 @@
                                     criarTresColunasPDF(d.reentregas, n => cleanNF(n.nf), 'center'),
                                     criarTresColunasPDF(d.devolucoes, n => cleanNF(n.nf), 'center'),
                                     criarTresColunasPDF(d.parciais, n => `${cleanNF(n.nf)}\n${n.parcial}`, 'left')
-                                ]
+                                ],
+                                ...(temSinistro ? [[
+                                    {
+                                        colSpan: 3,
+                                        fillColor: '#fef2f2',
+                                        margin: [2, 2, 2, 2],
+                                        text: d.sinistradas.length > 0
+                                            ? [
+                                                { text: `NOTAS SINISTRADAS (${d.sinistradas.length}): `, bold: true, fontSize: 7.5, color: '#991b1b' },
+                                                { text: sinistradasOrdenadasTxt, fontSize: 7.5, color: '#334155' }
+                                            ]
+                                            : [
+                                                { text: 'OCORRÊNCIA DE SINISTRO: ', bold: true, fontSize: 7.5, color: '#991b1b' },
+                                                { text: 'Viagem sinalizada como sinistrada no painel.', fontSize: 7.5, color: '#334155' }
+                                            ]
+                                    },
+                                    {},
+                                    {}
+                                ]] : [])
                             ]
                         },
                         layout: layoutPremium,
-                        margin: [0, 0, 0, 10]
+                        margin: [0, 0, 0, mBloco]
                     },
                     {
                         table: {
@@ -32088,14 +32148,14 @@
                                     { text: 'AJUDANTE', bold: true, fontSize: 8, color: '#64748b', fillColor: '#f8fafc' }
                                 ],
                                 [
-                                    { text: `R$ ${totalPedagio.toFixed(2)}\n\n`, margin: [0, 2, 0, 2], bold: true },
-                                    { text: `R$ ${totalDescarga.toFixed(2)}\n\n`, margin: [0, 2, 0, 2], bold: true },
-                                    { text: `R$ ${totalAjudante.toFixed(2)}\n\n`, margin: [0, 2, 0, 2], bold: true }
+                                    { text: `R$ ${totalPedagio.toFixed(2)}${temSinistro ? '\n' : '\n\n'}`, margin: [0, 2, 0, 2], bold: true },
+                                    { text: `R$ ${totalDescarga.toFixed(2)}${temSinistro ? '\n' : '\n\n'}`, margin: [0, 2, 0, 2], bold: true },
+                                    { text: `R$ ${totalAjudante.toFixed(2)}${temSinistro ? '\n' : '\n\n'}`, margin: [0, 2, 0, 2], bold: true }
                                 ]
                             ]
                         },
                         layout: layoutPremium,
-                        margin: [0, 0, 0, 15]
+                        margin: [0, 0, 0, mFinal]
                     },
                     { text: 'TERMO DE RESPONSABILIDADE E ORIENTAÇÕES', bold: true, fontSize: 9, margin: [0, 0, 0, 4] },
                     { text: '1. Declaro que as informações aqui prestadas são de minha inteira responsabilidade, e que não ficou nenhum documento faltante.\n2. Todas as NFs entregues deverão ter seus canhotos devidamente assinados e carimbados pelo cliente com o número de RG da pessoa que recebeu a mercadoria.\nOBS.: É obrigatória a apresentação dos documentos comprobatórios das despesas adicionais declaradas acima.', fontSize: 8, color: '#334155', margin: [0, 0, 0, 15] },
@@ -34592,13 +34652,14 @@
 
                             const isParada = trimUpper(rota.status) === 'PARADA';
                             const isSinistrado = trimUpper(rota.status) === 'SINISTRADO' || trimUpper(rota.status) === 'SINISTRADA';
+                            const hasSinistrada = notasPlaca.some(n => trimUpper(n.status) === 'SINISTRADA' || trimUpper(n.status) === 'SINISTRADO');
                             const hasPernoite = notasPlaca.some(n => trimUpper(n.status) === 'PERNOITE');
                             const hasDescarregando = notasPlaca.some(n => trimUpper(n.status) === 'DESCARREGANDO');
                             const hasAguardando = notasPlaca.some(n => trimUpper(n.status) === 'AGUARDANDO');
                             const hasTrafegando = notasPlaca.some(n => trimUpper(n.status) === 'TRAFEGANDO');
 
                             let stRotaCalc = "";
-                            if (qtd_nf === 0) { stRotaCalc = ""; } else if (isParada) { stRotaCalc = "PARADA"; } else if (isSinistrado) { stRotaCalc = "SINISTRADA"; } else if (hasPernoite) { stRotaCalc = "PERNOITE"; } else if (hasDescarregando) { stRotaCalc = "DESCARREGANDO"; } else if (hasAguardando) { stRotaCalc = "AGUARDANDO NO CLIENTE"; } else if (hasTrafegando) { stRotaCalc = "TRAFEGANDO"; } else if (realizada === qtd_nf && devolucao === 0 && reentrega === 0) { stRotaCalc = "VEÍCULO VAZIO"; } else if ((realizada + devolucao + reentrega) === qtd_nf) { stRotaCalc = "FINALIZADO"; } else if (pendente < 11) { stRotaCalc = "PRÓXIMO DE TERMINAR"; } else { stRotaCalc = "EM ROTA"; }
+                            if (qtd_nf === 0) { stRotaCalc = ""; } else if (isParada) { stRotaCalc = "PARADA"; } else if (isSinistrado || hasSinistrada) { stRotaCalc = "SINISTRADA"; } else if (hasPernoite) { stRotaCalc = "PERNOITE"; } else if (hasDescarregando) { stRotaCalc = "DESCARREGANDO"; } else if (hasAguardando) { stRotaCalc = "AGUARDANDO NO CLIENTE"; } else if (hasTrafegando) { stRotaCalc = "TRAFEGANDO"; } else if (realizada === qtd_nf && devolucao === 0 && reentrega === 0) { stRotaCalc = "VEÍCULO VAZIO"; } else if ((realizada + devolucao + reentrega) === qtd_nf) { stRotaCalc = "FINALIZADO"; } else if (pendente < 11) { stRotaCalc = "PRÓXIMO DE TERMINAR"; } else { stRotaCalc = "EM ROTA"; }
                             
                             let p_q_nfs = notasPernoite.length > 0 ? `${notasPernoite.reduce((acc, curr) => acc + (parseFloat(curr.peso) || 0), 0).toFixed(2)}/${notasPernoite.length}` : "";
                             const excecoesApp = ['REENTREGA', 'DEVOLUÇÃO', 'SINISTRADA', 'PERNOITE'];
@@ -36862,6 +36923,7 @@
 
                     const isParada = trimUpper(rota.status) === 'PARADA';
                     const isSinistrado = trimUpper(rota.status) === 'SINISTRADO' || trimUpper(rota.status) === 'SINISTRADA';
+                    const hasSinistrada = notasPlaca.some(n => trimUpper(n.status) === 'SINISTRADA' || trimUpper(n.status) === 'SINISTRADO');
                     const hasPernoite = notasPernoite.length > 0;
                     const hasDescarregando = notasPlaca.some(n => trimUpper(n.status) === 'DESCARREGANDO');
                     const hasAguardando = notasPlaca.some(n => trimUpper(n.status) === 'AGUARDANDO');
@@ -36870,7 +36932,7 @@
                     let stRotaCalc = "";
                     if (qtd_nf === 0) stRotaCalc = "";
                     else if (isParada) stRotaCalc = "PARADA";
-                    else if (isSinistrado) stRotaCalc = "SINISTRADA";
+                    else if (isSinistrado || hasSinistrada) stRotaCalc = "SINISTRADA";
                     else if (hasPernoite) stRotaCalc = "PERNOITE";
                     else if (hasDescarregando) stRotaCalc = "DESCARREGANDO";
                     else if (hasAguardando) stRotaCalc = "AGUARDANDO NO CLIENTE";
@@ -37908,6 +37970,7 @@
 
                     const isParada = trimUpper(rota.status) === 'PARADA';
                     const isSinistrado = trimUpper(rota.status) === 'SINISTRADO' || trimUpper(rota.status) === 'SINISTRADA';
+                    const hasSinistrada = notasPlaca.some(n => trimUpper(n.status) === 'SINISTRADA' || trimUpper(n.status) === 'SINISTRADO');
                     const hasPernoite = notasPlaca.some(n => trimUpper(n.status) === 'PERNOITE');
                     const hasDescarregando = notasPlaca.some(n => trimUpper(n.status) === 'DESCARREGANDO');
                     const hasAguardando = notasPlaca.some(n => trimUpper(n.status) === 'AGUARDANDO');
@@ -37918,7 +37981,7 @@
                         stRotaCalc = "VEÍCULO VAZIO"; 
                     } else if (isParada) { 
                         stRotaCalc = "PARADA"; 
-                    } else if (isSinistrado) { 
+                    } else if (isSinistrado || hasSinistrada) { 
                         stRotaCalc = "SINISTRADA"; 
                     } else if (hasPernoite) { 
                         stRotaCalc = "PERNOITE"; 
@@ -44934,6 +44997,7 @@
 
                             const isParada = trimUpper(r.status) === 'PARADA';
                             const isSinistrado = trimUpper(r.status) === 'SINISTRADO' || trimUpper(r.status) === 'SINISTRADA';
+                            const hasSinistrada = notasPlaca.some(n => trimUpper(n.status) === 'SINISTRADA' || trimUpper(n.status) === 'SINISTRADO');
                             const hasPernoite = notasPlaca.some(n => trimUpper(n.status) === 'PERNOITE');
                             const hasDescarregando = notasPlaca.some(n => trimUpper(n.status) === 'DESCARREGANDO');
                             const hasAguardando = notasPlaca.some(n => trimUpper(n.status) === 'AGUARDANDO');
@@ -44942,7 +45006,7 @@
                             let stRotaCalc = "";
                             if (qtd_nf === 0) { stRotaCalc = ""; } 
                             else if (isParada) { stRotaCalc = "PARADA"; } 
-                            else if (isSinistrado) { stRotaCalc = "SINISTRADA"; } 
+                            else if (isSinistrado || hasSinistrada) { stRotaCalc = "SINISTRADA"; }
                             else if (hasPernoite) { stRotaCalc = "PERNOITE"; } 
                             else if (hasDescarregando) { stRotaCalc = "DESCARREGANDO"; } 
                             else if (hasAguardando) { stRotaCalc = "AGUARDANDO NO CLIENTE"; } 
