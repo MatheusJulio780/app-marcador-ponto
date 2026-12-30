@@ -14759,7 +14759,7 @@
                 <div class="header-left">
                     <div class="header-icon-box"><i class="ph-bold ph-chart-bar"></i></div>
                     <div class="header-title-wrap">
-                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.16.5</h2>
+                        <h2>Painel de Monitoramento <span id="app-version-title" class="header-version-badge">V1.16.6</h2>
                         <span class="header-subtitle">Acompanhamento de rotas e entregas em tempo real</span>
                     </div>
                 </div>
@@ -31838,28 +31838,36 @@
                 .map(n => cleanNF(n.nf))
                 .join(', ');
 
-            // 4. Cálculo rigoroso do selo de anexo (Agora com FOTO e ANEXADO agrupados)
-            const excecoesApp = ['REENTREGA', 'DEVOLUÇÃO', 'DEVOLUCAO', 'SINISTRADA', 'SINISTRADO', 'PERNOITE'];
-            let qtdNotas = d.notas.length;
+            // 4. Contagem real de canhotos por tipo de anexo (sobre as NFs entregues)
+            let qtdFoto = 0;
+            let qtdAnexado = 0;
+            let qtdAssinatura = 0;
+            let qtdOutrosApp = 0;
+            let qtdSemAnexo = 0;
 
-            let notasComFoto = d.notas.filter(n => {
-                const appStr = String(n.app || "").trim().toUpperCase();
-                const statusStr = String(n.status || "").trim().toUpperCase();
-                return appStr.includes("FOTO") || appStr.includes("ANEXADO") || excecoesApp.includes(statusStr);
-            }).length;
+            d.entregues.forEach(n => {
+                const appStr = trimUpper(n.app || '');
+                if (appStr === '') {
+                    qtdSemAnexo++;
+                } else if (appStr.includes('FOTO')) {
+                    qtdFoto++;
+                } else if (appStr.includes('ANEXADO')) {
+                    qtdAnexado++;
+                } else if (appStr.includes('ASSINATURA')) {
+                    qtdAssinatura++;
+                } else {
+                    qtdOutrosApp++;
+                }
+            });
 
-            let notasComAssinatura = d.notas.filter(n => {
-                const appStr = String(n.app || "").trim().toUpperCase();
-                return appStr === "ASSINATURA";
-            }).length;
+            const partesAnexo = [];
+            if (qtdFoto > 0) partesAnexo.push(`${qtdFoto} ${qtdFoto === 1 ? 'canhoto por foto' : 'canhotos por foto'}`);
+            if (qtdAnexado > 0) partesAnexo.push(`${qtdAnexado} ${qtdAnexado === 1 ? 'anexado' : 'anexados'}`);
+            if (qtdAssinatura > 0) partesAnexo.push(`${qtdAssinatura} ${qtdAssinatura === 1 ? 'assinatura' : 'assinaturas'}`);
+            if (qtdOutrosApp > 0) partesAnexo.push(`${qtdOutrosApp} ${qtdOutrosApp === 1 ? 'outro anexo' : 'outros anexos'}`);
+            if (qtdSemAnexo > 0) partesAnexo.push(`${qtdSemAnexo} sem anexo`);
 
-            if (qtdNotas > 0 && notasComFoto === qtdNotas) {
-                d.textoApp = "100% FOTO / ANEXADO";
-            } else if (qtdNotas > 0 && notasComAssinatura === qtdNotas) {
-                d.textoApp = "100% ASSINATURA";
-            } else {
-                d.textoApp = `${Math.round((notasComFoto / qtdNotas) * 100)}% FOTO/ANEX. / ${Math.round((notasComAssinatura / qtdNotas) * 100)}% ASSIN.`;
-            }
+            d.textoApp = partesAnexo.length > 0 ? partesAnexo.join(' • ') : 'Nenhum canhoto entregue';
 
             // MAPEAMENTO E ORDENAÇÃO DE CANHOTOS (COLUMN-MAJOR)
             let notasOrdenadas = [...d.entregues].sort((a, b) => parseInt(cleanNF(a.nf)) - parseInt(cleanNF(b.nf)));
@@ -31895,7 +31903,51 @@
                 }
             });
 
-            // 🟢 LÓGICA DE SOMA DOS COMPLEMENTOS (BANCO + DIGITADO MANUAL)
+            // 🟢 LÓGICA DE SOMA DOS COMPLEMENTOS (BANCO + DIGITADO MANUAL COM PARSE BR)
+            const parseValorBR = (val) => {
+                if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+                const s = String(val ?? '').trim().replace(/[^\d.,-]/g, '');
+                if (!s) return 0;
+                // Se tiver vírgula, trata ponto como milhar e vírgula como decimal (ex: "1.250,50" -> 1250.5)
+                const norm = s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s;
+                const n = parseFloat(norm);
+                return Number.isFinite(n) ? n : 0;
+            };
+
+            const lerInputDespesaPC = (idsCandidatos, termosLabel) => {
+                // 1º: tenta pelos IDs diretos mais prováveis
+                for (const id of idsCandidatos) {
+                    const el = document.getElementById(id);
+                    if (el && 'value' in el) return parseValorBR(el.value);
+                }
+
+                // 2º: fallback blindado — localiza o input pelo label / placeholder dentro da aba Prestação de Contas
+                const containerPC = document.getElementById('view-prestacao')
+                    || document.getElementById('pc-data')?.closest('section, .view-section, .content-container')
+                    || document;
+                const inputs = Array.from(containerPC.querySelectorAll('input:not([type="date"]):not([type="hidden"]):not([type="checkbox"])'));
+
+                const normTxt = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+                for (const inp of inputs) {
+                    const labelFor = inp.id ? containerPC.querySelector(`label[for="${inp.id}"]`) : null;
+                    const labelPai = inp.closest('label') || inp.parentElement?.querySelector('label');
+                    const textoRef = normTxt([
+                        inp.id,
+                        inp.name,
+                        inp.placeholder,
+                        labelFor?.textContent,
+                        labelPai?.textContent,
+                        inp.previousElementSibling?.textContent
+                    ].join(' '));
+
+                    if (termosLabel.some(termo => textoRef.includes(termo))) {
+                        return parseValorBR(inp.value);
+                    }
+                }
+                return 0;
+            };
+
             let valPedagioBanco = 0;
             let valDescargaBanco = 0;
             let valAjudanteBanco = 0;
@@ -31908,7 +31960,7 @@
                     const itemPlaca = String(item.placa || "").toUpperCase().replace(/[^A-Z0-9]/g, '');
                     if (itemPlaca === placaAlvoLimpa) {
                         const tipoComp = String(item.tipo || "").toUpperCase();
-                        const valorNum = parseFloat(item.valor) || 0;
+                        const valorNum = parseValorBR(item.valor);
 
                         if (tipoComp.includes('PEDÁGIO') || tipoComp.includes('PEDAGIO')) {
                             valPedagioBanco += valorNum;
@@ -31921,13 +31973,10 @@
                 });
             }
 
-            // Pega os inputs manuais da tela (caso existam IDs específicos para eles, ex: input-pedagio, input-descarga, input-ajudante)
-            // Se o seu input manual tiver outro ID, basta ajustar abaixo:
-            const inputPedagioTela = parseFloat(document.getElementById('input-pedagio')?.value) || 0;
-            const inputDescargaTela = parseFloat(document.getElementById('input-descarga')?.value) || 0;
-            const inputAjudanteTela = parseFloat(document.getElementById('input-ajudante')?.value) || 0;
+            const inputPedagioTela = lerInputDespesaPC(['pc-pedagio', 'input-pedagio', 'pc-valor-pedagio'], ['pedagio']);
+            const inputDescargaTela = lerInputDespesaPC(['pc-descarga', 'input-descarga', 'pc-valor-descarga'], ['descarga']);
+            const inputAjudanteTela = lerInputDespesaPC(['pc-ajudante', 'input-ajudante', 'pc-valor-ajudante'], ['ajudante']);
 
-            // Soma o banco com o manual da tela
             const totalPedagio = valPedagioBanco + inputPedagioTela;
             const totalDescarga = valDescargaBanco + inputDescargaTela;
             const totalAjudante = valAjudanteBanco + inputAjudanteTela;
@@ -31987,81 +32036,73 @@
                         const pFatLimpa = String(d.placaFaturada || "").toUpperCase().replace(/[^A-Z0-9]/g, '');
                         const pAtivaLimpa = String(d.placa || "").toUpperCase().replace(/[^A-Z0-9]/g, '');
                         const temTrocaPDF = Boolean(pFatLimpa && pAtivaLimpa && pFatLimpa !== pAtivaLimpa);
+                        const stPainelPDF = String(d.statusViagem || 'NÃO INFORMADO').toUpperCase();
 
                         if (temTrocaPDF) {
                             return {
                                 table: {
-                                    widths: ['31%', '16%', '15%', '22%', '16%'],
+                                    widths: ['25%', '14%', '13%', '14%', '20%', '14%'],
                                     body: [
                                         [
                                             { text: 'MOTORISTA', fontSize: 7, bold: true, color: '#64748b', fillColor: '#f8fafc' },
-                                            { text: 'PLACA FATURADA', fontSize: 7, bold: true, color: '#64748b', fillColor: '#f8fafc' },
+                                            { text: 'PLACA FAT.', fontSize: 7, bold: true, color: '#64748b', fillColor: '#f8fafc' },
                                             { text: 'PLACA', fontSize: 7, bold: true, color: '#64748b', fillColor: '#f8fafc' },
+                                            { text: 'ST. PAINEL', fontSize: 7, bold: true, color: '#64748b', fillColor: '#f8fafc' },
                                             { text: 'TRANSPORTE', fontSize: 7, bold: true, color: '#64748b', fillColor: '#f8fafc' },
                                             { text: 'DATA LARGADA', fontSize: 7, bold: true, color: '#64748b', fillColor: '#f8fafc' }
                                         ],
                                         [
-                                            { text: d.motorista.toUpperCase(), bold: true, fontSize: 10 },
-                                            { text: d.placaFaturada.toUpperCase(), bold: true, fontSize: 10 },
-                                            { text: d.placa.toUpperCase(), bold: true, fontSize: 10 },
-                                            { text: d.transporte, bold: true, fontSize: 10 },
-                                            { text: d.dataSaida.split('-').reverse().join('/'), bold: true, fontSize: 10 }
+                                            { text: d.motorista.toUpperCase(), bold: true, fontSize: 9 },
+                                            { text: d.placaFaturada.toUpperCase(), bold: true, fontSize: 9 },
+                                            { text: d.placa.toUpperCase(), bold: true, fontSize: 9 },
+                                            { text: stPainelPDF, bold: true, fontSize: 9 },
+                                            { text: d.transporte, bold: true, fontSize: 9 },
+                                            { text: d.dataSaida.split('-').reverse().join('/'), bold: true, fontSize: 9 }
                                         ]
                                     ]
                                 },
                                 layout: layoutPremium,
-                                margin: [0, 0, 0, 10]
+                                margin: [0, 0, 0, mBloco]
                             };
                         }
 
                         return {
                             table: {
-                                widths: ['40%', '20%', '20%', '20%'],
+                                widths: ['31%', '14%', '16%', '23%', '16%'],
                                 body: [
                                     [
                                         { text: 'MOTORISTA', fontSize: 7, bold: true, color: '#64748b', fillColor: '#f8fafc' },
                                         { text: 'PLACA', fontSize: 7, bold: true, color: '#64748b', fillColor: '#f8fafc' },
+                                        { text: 'ST. PAINEL', fontSize: 7, bold: true, color: '#64748b', fillColor: '#f8fafc' },
                                         { text: 'TRANSPORTE', fontSize: 7, bold: true, color: '#64748b', fillColor: '#f8fafc' },
                                         { text: 'DATA LARGADA', fontSize: 7, bold: true, color: '#64748b', fillColor: '#f8fafc' }
                                     ],
                                     [
-                                        { text: d.motorista.toUpperCase(), bold: true, fontSize: 10 },
-                                        { text: d.placa.toUpperCase(), bold: true, fontSize: 10 },
-                                        { text: d.transporte, bold: true, fontSize: 10 },
-                                        { text: d.dataSaida.split('-').reverse().join('/'), bold: true, fontSize: 10 }
+                                        { text: d.motorista.toUpperCase(), bold: true, fontSize: 9.5 },
+                                        { text: d.placa.toUpperCase(), bold: true, fontSize: 9.5 },
+                                        { text: stPainelPDF, bold: true, fontSize: 9.5 },
+                                        { text: d.transporte, bold: true, fontSize: 9.5 },
+                                        { text: d.dataSaida.split('-').reverse().join('/'), bold: true, fontSize: 9.5 }
                                     ]
                                 ]
                             },
                             layout: layoutPremium,
-                            margin: [0, 0, 0, 10]
+                            margin: [0, 0, 0, mBloco]
                         };
                     })(),
                     {
                         table: {
-                            widths: ['50%', '50%'],
-                            body: [
-                                [
-                                    { text: `ANEXO: ${d.textoApp}`, bold: true, alignment: 'center', fillColor: '#f1f5f9' },
-                                    { text: `TOTAL DE NFS: ${d.notas.length}`, bold: true, alignment: 'center', fillColor: '#f1f5f9' }
-                                ]
-                            ]
-                        },
-                        layout: layoutPremium,
-                        margin: [0, 0, 0, 10]
-                    },
-                    {
-                        table: {
-                            widths: temSinistro ? ['42%', '30%', '28%'] : ['50%', '50%'],
+                            widths: temSinistro ? ['54%', '22%', '24%'] : ['68%', '32%'],
                             body: [
                                 temSinistro
                                     ? [
-                                        { text: `ANEXO: ${d.textoApp}`, bold: true, alignment: 'center', fillColor: '#f1f5f9' },
-                                        { text: `TOTAL DE NFS: ${d.notas.length}`, bold: true, alignment: 'center', fillColor: '#f1f5f9' },
-                                        { text: 'OCORRÊNCIA: SINISTRO', bold: true, alignment: 'center', color: '#991b1b', fillColor: '#fef2f2' }
+                                        { text: `ANEXO: ${d.textoApp}`, bold: true, fontSize: d.textoApp.length > 36 ? 8 : 9, alignment: 'center', fillColor: '#f1f5f9' },
+                                        { text: `TOTAL DE NFS: ${d.notas.length}`, bold: true, fontSize: 9, alignment: 'center', fillColor: '#f1f5f9' },
+                                        { text: 'OCORRÊNCIA: SINISTRO', bold: true, fontSize: 9, alignment: 'center', color: '#991b1b', fillColor: '#fef2f2' }
                                     ]
                                     : [
-                                        { text: `ANEXO: ${d.textoApp}`, bold: true, alignment: 'center', fillColor: '#f1f5f9' },
-                                        { text: `TOTAL DE NFS: ${d.notas.length}`, bold: true, alignment: 'center', fillColor: '#f1f5f9' }
+                                        { text: `ANEXO: ${d.textoApp}`, bold: true, fontSize: d.textoApp.length > 44 ? 8 : 9, alignment: 'center', fillColor: '#f1f5f9' },
+                                        { text: `TOTAL DE NFS: ${d.notas.length}`, bold: true, fontSize: 9, alignment: 'center', fillColor: '#f1f5f9' }
                                     ]
                             ]
                         },
@@ -32148,9 +32189,9 @@
                                     { text: 'AJUDANTE', bold: true, fontSize: 8, color: '#64748b', fillColor: '#f8fafc' }
                                 ],
                                 [
-                                    { text: `R$ ${totalPedagio.toFixed(2)}${temSinistro ? '\n' : '\n\n'}`, margin: [0, 2, 0, 2], bold: true },
-                                    { text: `R$ ${totalDescarga.toFixed(2)}${temSinistro ? '\n' : '\n\n'}`, margin: [0, 2, 0, 2], bold: true },
-                                    { text: `R$ ${totalAjudante.toFixed(2)}${temSinistro ? '\n' : '\n\n'}`, margin: [0, 2, 0, 2], bold: true }
+                                    { text: `R$ ${totalPedagio.toFixed(2).replace('.', ',')}${temSinistro ? '\n' : '\n\n'}`, margin: [0, 2, 0, 2], bold: true },
+                                    { text: `R$ ${totalDescarga.toFixed(2).replace('.', ',')}${temSinistro ? '\n' : '\n\n'}`, margin: [0, 2, 0, 2], bold: true },
+                                    { text: `R$ ${totalAjudante.toFixed(2).replace('.', ',')}${temSinistro ? '\n' : '\n\n'}`, margin: [0, 2, 0, 2], bold: true }
                                 ]
                             ]
                         },
@@ -32495,7 +32536,7 @@
                     motorista: motoristaCorreto,
                     transporte: viagemSelecionada || (rotaExata ? rotaExata.transporte : "GERAL"),
                     dataSaida: dataTela,
-                    statusViagem: rotaExata ? (rotaExata.status || "EM ROTA") : "EM ROTA",
+                    statusViagem: (rotaExata && rotaExata.status && rotaExata.status.trim() !== "") ? rotaExata.status.trim() : "NÃO INFORMADO",
                     notas: notasBrutas,
                     entregues: notasBrutas.filter(n => getSt(n.status) === 'ENTREGUE'),
                     reentregas: notasBrutas.filter(n => getSt(n.status) === 'REENTREGA'),
